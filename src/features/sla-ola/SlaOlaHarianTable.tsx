@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Layers, Loader2 } from 'lucide-react';
 import { AloptamaDevice } from '../../shared/types';
 import { apiClient } from '../../shared/api';
@@ -16,6 +16,8 @@ interface SlaOlaHarianTableProps {
   /** Bulan (0-11) dan tahun mengikuti filter periode di header halaman. */
   month: number;
   year: number;
+  /** Naik setiap kali ada isian baru tersimpan -> data harian diambil ulang tanpa refresh halaman. */
+  refreshKey?: number;
 }
 
 // Gaya sama dengan filter di header halaman SLA & OLA (SlaOlaView).
@@ -26,7 +28,7 @@ const selectClass =
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export const SlaOlaHarianTable: React.FC<SlaOlaHarianTableProps> = ({ devices, month, year }) => {
+export const SlaOlaHarianTable: React.FC<SlaOlaHarianTableProps> = ({ devices, month, year, refreshKey = 0 }) => {
   const [jenis, setJenis] = useState<'SLA' | 'OLA'>('SLA');
   // '' = belum dipilih user -> otomatis AWOS Kat.I (supaya tabel tidak terlalu panjang).
   const [category, setCategory] = useState('');
@@ -35,9 +37,16 @@ export const SlaOlaHarianTable: React.FC<SlaOlaHarianTableProps> = ({ devices, m
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
+  // Spinner hanya untuk ganti periode; refresh setelah simpan berjalan senyap (data lama tetap tampil).
+  const lastPeriodRef = useRef('');
+
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
+    const period = `${year}-${month}`;
+    if (lastPeriodRef.current !== period) {
+      lastPeriodRef.current = period;
+      setIsLoading(true);
+    }
     setLoadFailed(false);
     apiClient.slaOlaDaily.fetch(month + 1, year).then((result) => {
       if (cancelled) return;
@@ -52,7 +61,7 @@ export const SlaOlaHarianTable: React.FC<SlaOlaHarianTableProps> = ({ devices, m
     return () => {
       cancelled = true;
     };
-  }, [month, year]);
+  }, [month, year, refreshKey]);
 
   const daysInMonth = useMemo(() => new Date(year, month + 1, 0).getDate(), [month, year]);
   const dayColumns = useMemo(() => Array.from({ length: daysInMonth }, (_, i) => i + 1), [daysInMonth]);

@@ -414,17 +414,16 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
               <tr>
                 <th className="p-3.5">Peralatan</th>
                 <th className="p-3.5">Stasiun / UPT</th>
-                <th className="p-3.5 text-center">No. Surat Tugas</th>
                 <th className="p-3.5">Pelaksanaan Kalibrasi</th>
                 <th className="p-3.5">Masa Berlaku</th>
-                <th className="p-3.5 text-center">Status</th>
-                <th className="p-3.5">Tim Kalibrasi INSKAL</th>
+                <th className="p-3.5 text-center">Status Kalibrasi</th>
+                <th className="p-3.5">Tim Kalibrasi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-10 text-slate-400">
+                  <td colSpan={6} className="text-center py-10 text-slate-400">
                     {activeTab === 'repository' && calibrationLogs.length === 0 ? (
                       <div className="space-y-2">
                         <p className="font-semibold text-slate-600">Belum ada catatan histori tambahan di Repository.</p>
@@ -455,9 +454,6 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
                     </td>
                     <td className="p-3.5 font-medium text-slate-800">
                       {stationMap.get(rec.uptStation) || rec.uptStation}
-                    </td>
-                    <td className="p-3.5 font-medium text-slate-700 break-all min-w-[170px] text-center">
-                      {rec.assignmentLetterNumber || '-'}
                     </td>
                     <td className="p-3.5 font-medium text-slate-700">
                       {rec.startDate && rec.endDate && rec.startDate !== rec.endDate ? (

@@ -55,10 +55,12 @@ const classifyScore = (sc: { sla: number; ola: number }): 'NORMAL' | 'GANGGUAN' 
 
 interface SlaOlaViewProps {
   devices: AloptamaDevice[];
+  /** Naik setiap kali ada isian SLA/OLA baru tersimpan -> data turunan diambil ulang. */
+  refreshKey?: number;
   stations?: UPTStation[];
 }
 
-export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => {
+export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations, refreshKey = 0 }) => {
   const { user, permissions } = useAuth();
 
   const [selectedUpt, setSelectedUpt] = useState<string>('ALL');
@@ -79,31 +81,68 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
 
   // Nilai SLA/OLA bulanan per alat untuk tahun terpilih, dari tabel sla_ola_logs
   // (rata-rata isian harian per bulan) via /api/sla-ola/summary.
+  // Data bulan terpilih (satu bulan saja) -> dipakai rekap, kartu SLA/OLA bulanan, grafik OLA per jenis,
+  // daftar gangguan & daftar mati. Ringan karena server hanya mengambil satu bulan.
   const [yearlyScores, setYearlyScores] = useState<YearlyScoreMap>({});
+  // Data bulan sebelumnya (pembanding "analisa perubahan" di tabel rekap).
+  const [prevScores, setPrevScores] = useState<YearlyScoreMap>({});
   const [isScoresLoading, setIsScoresLoading] = useState(true);
   const [scoresLoadFailed, setScoresLoadFailed] = useState(false);
 
+  const lastScoresPeriodRef = React.useRef('');
+
   useEffect(() => {
     let cancelled = false;
-    setIsScoresLoading(true);
+    const bulan = (MONTH_INDEX_MAP[selectedMonth] ?? 7) + 1;
+    const tahun = Number(selectedYear);
+    const prevBulan = bulan === 1 ? 12 : bulan - 1;
+    const prevTahun = bulan === 1 ? tahun - 1 : tahun;
+
+    // Spinner hanya saat ganti periode; refresh setelah simpan berjalan senyap.
+    const period = `${tahun}-${bulan}`;
+    if (lastScoresPeriodRef.current !== period) {
+      lastScoresPeriodRef.current = period;
+      setIsScoresLoading(true);
+      setYearlyScores({});
+      setPrevScores({});
+    }
     setScoresLoadFailed(false);
-    apiClient.slaOlaSummary.fetch(Number(selectedYear)).then((result) => {
+
+    Promise.all([
+      apiClient.slaOlaSummary.fetch(tahun, bulan),
+      apiClient.slaOlaSummary.fetch(prevTahun, prevBulan),
+    ]).then(([current, prev]) => {
       if (cancelled) return;
-      if (result === null) {
+      if (current === null) {
         setYearlyScores({});
         setScoresLoadFailed(true);
       } else {
-        setYearlyScores(result);
+        setYearlyScores(current);
       }
+      setPrevScores(prev ?? {});
       setIsScoresLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [selectedYear]);
+  }, [selectedMonth, selectedYear, refreshKey]);
+
+  // Data setahun HANYA untuk grafik tren. Diambil di latar belakang (tidak menahan loading halaman).
+  const [trendScores, setTrendScores] = useState<YearlyScoreMap>({});
+  useEffect(() => {
+    let cancelled = false;
+    apiClient.slaOlaSummary.fetch(Number(selectedYear)).then((result) => {
+      if (!cancelled) setTrendScores(result ?? {});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedYear, refreshKey]);
 
   // Keterangan kendala terbaru per alat untuk bulan terpilih (kolom `kendala` di sla_ola_logs).
-  const [kendalaMap, setKendalaMap] = useState<Record<string, { text: string; day: number }>>({});
+  const [kendalaMap, setKendalaMap] = useState<
+    Record<string, { text: string; day: number; problemSince?: string | null; downSince?: string | null }>
+  >({});
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'NORMAL' | 'GANGGUAN' | 'MATI'>('ALL');
@@ -198,7 +237,7 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
 
   const slaTrendData = useMemo(() => {
     return MONTHS_LIST.map((mObj, idx) => {
-      const rows = categoryPercentsForMonth(uptFilteredDevices, yearlyScores, idx + 1, Number(selectedYear));
+      const rows = categoryPercentsForMonth(uptFilteredDevices, trendScores, idx + 1, Number(selectedYear));
       const withDataCount = rows.reduce((acc, r) => acc + r.withData, 0);
 
       // Bulan tanpa satu pun data dikosongkan (null) supaya garis grafik
@@ -214,24 +253,9 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
         ola: averageOfCategories(rows.map((r) => ({ jumlahLokasi: r.jumlahLokasi, value: r.ola }))),
       };
     });
-  }, [yearlyScores, uptFilteredDevices, selectedYear]);
+  }, [trendScores, uptFilteredDevices, selectedYear]);
 
   const monthIdx = MONTH_INDEX_MAP[selectedMonth] ?? 7;
-
-  const [prevYearScores, setPrevYearScores] = useState<YearlyScoreMap>({});
-  useEffect(() => {
-    if (monthIdx !== 0) {
-      setPrevYearScores({});
-      return;
-    }
-    let cancelled = false;
-    apiClient.slaOlaSummary.fetch(Number(selectedYear) - 1).then((result) => {
-      if (!cancelled) setPrevYearScores(result ?? {});
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedYear, monthIdx]);
 
   const olaByCategoryData = useMemo(() => {
     const targetMonthNum = monthIdx + 1;
@@ -269,7 +293,6 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
 
   const rekapTableData = useMemo(() => {
     const targetMonthNum = monthIdx + 1;
-    const prevScores = monthIdx === 0 ? prevYearScores : yearlyScores;
     const prevMonthNum = monthIdx === 0 ? 12 : monthIdx;
 
     return CATEGORY_DEFS.map((cat) => {
@@ -333,7 +356,7 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
         diff,
       };
     });
-  }, [yearlyScores, prevYearScores, monthIdx, uptFilteredDevices, selectedYear]);
+  }, [yearlyScores, prevScores, monthIdx, uptFilteredDevices, selectedYear]);
 
   // Saat difilter per UPT, tabel hanya menampilkan kategori alat yang dimiliki UPT tersebut.
   // Untuk "Seluruh UPT" semua kategori tetap tampil.
@@ -412,15 +435,18 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
   const periodLabel = `${selectedMonth} ${selectedYear}`;
 
   useEffect(() => {
-    let cancelled = false;
     setKendalaMap({});
+  }, [monthIdx, selectedYear]);
+
+  useEffect(() => {
+    let cancelled = false;
     apiClient.slaOlaKendala.fetch(monthIdx + 1, Number(selectedYear)).then((result) => {
       if (!cancelled) setKendalaMap(result ?? {});
     });
     return () => {
       cancelled = true;
     };
-  }, [monthIdx, selectedYear]);
+  }, [monthIdx, selectedYear, refreshKey]);
 
   const { displayGangguan, displayMati } = useMemo(() => {
     type ListRow = {
@@ -430,6 +456,8 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
       uptStation: string;
       kendala: string;
       kendalaDay: number | null;
+      problemSince: string | null;
+      downSince: string | null;
     };
     const gangguan: ListRow[] = [];
     const mati: ListRow[] = [];
@@ -448,6 +476,8 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
         uptStation: d.uptStation,
         kendala: kendalaMap[d.devicesId]?.text ?? '',
         kendalaDay: kendalaMap[d.devicesId]?.day ?? null,
+        problemSince: kendalaMap[d.devicesId]?.problemSince ?? null,
+        downSince: kendalaMap[d.devicesId]?.downSince ?? null,
       };
       (kondisi === 'MATI' ? mati : gangguan).push(row);
     }
@@ -828,7 +858,7 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
       </div>
 
       {/* TABEL HARIAN SLA & OLA (alat x tanggal) */}
-      <SlaOlaHarianTable devices={monthDevices} month={monthIdx} year={Number(selectedYear)} />
+      <SlaOlaHarianTable devices={monthDevices} month={monthIdx} year={Number(selectedYear)} refreshKey={refreshKey} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
@@ -877,6 +907,11 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
                           </>
                         ) : (
                           <span className="text-slate-400">-</span>
+                        )}
+                        {dev.problemSince && (
+                          <span className="mt-1 block text-[10px] font-regular text-slate-500">
+                            Kendala sejak {formatDateIndo(dev.problemSince)}
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -947,6 +982,11 @@ export const SlaOlaView: React.FC<SlaOlaViewProps> = ({ devices, stations }) => 
                           </>
                         ) : (
                           <span className="text-slate-400">-</span>
+                        )}
+                        {(dev.downSince ?? dev.problemSince) && (
+                          <span className="mt-1 block text-[10px] font-regular text-slate-500">
+                            Mati sejak {formatDateIndo(dev.downSince ?? dev.problemSince)}
+                          </span>
                         )}
                       </td>
                     </tr>

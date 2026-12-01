@@ -460,11 +460,18 @@ export const apiClient = {
   // KETERANGAN KENDALA SLA/OLA (kolom `kendala` di sla_ola_logs, terbaru per alat)
   // ----------------------------------------------------
   slaOlaKendala: {
-    /** deviceId -> { text, day }. null kalau gagal dimuat ({} = tidak ada kendala tercatat). */
+    /**
+     * deviceId -> { text, day, problemSince, downSince }. null kalau gagal dimuat ({} = tidak ada kendala).
+     * problemSince = tanggal (YYYY-MM-DD) awal rangkaian hari Gangguan/Mati yang sedang berjalan;
+     * downSince    = tanggal awal rangkaian hari Mati. text '' bila tidak ada keterangan kendala.
+     */
     fetch: async (
       bulan: number,
       tahun: number
-    ): Promise<Record<string, { text: string; day: number }> | null> => {
+    ): Promise<Record<
+      string,
+      { text: string; day: number; problemSince?: string | null; downSince?: string | null }
+    > | null> => {
       try {
         const res = await authFetch(`/api/sla-ola/kendala?bulan=${bulan}&tahun=${tahun}`);
         if (res.ok) {

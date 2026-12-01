@@ -367,12 +367,78 @@ export const slaOlaController = {
       });
 
       // deviceId -> { teks, tanggal (1-31) }. Urut naik, jadi yang terakhir menimpa.
-      const data: Record<string, { text: string; day: number }> = {};
+      const data: Record<
+        string,
+        { text: string; day: number; problemSince?: string | null; downSince?: string | null }
+      > = {};
       for (const log of logs) {
         const text = (log.kendala || '').trim();
         if (!log.deviceId || !text) continue;
         data[log.deviceId] = { text, day: log.reportDate.getUTCDate() };
       }
+
+      // --- "Sejak kapan": awal rangkaian hari bermasalah yang sedang berjalan ---
+      // Kondisi harian memakai aturan yang sama dengan status perangkat:
+      //   MATI     = SLA mati atau OLA 0
+      //   GANGGUAN = OLA < 100
+      // Rangkaian dihitung mundur dari hari bermasalah TERAKHIR di bulan terpilih sampai
+      // ketemu isian NORMAL (bisa melewati batas bulan). Hari yang tidak diisi tidak memutus rangkaian.
+      const SINCE_LOOKBACK_DAYS = 730;
+      const dayMs = 24 * 60 * 60 * 1000;
+      const startStr = start.toISOString().slice(0, 10);
+
+      const abnormalInMonth = await prisma.slaOlaLog.findMany({
+        where: {
+          deviceId: { not: null },
+          reportDate: { gte: start, lt: end },
+          OR: [{ kondisiSla: false }, { kondisiOla: { lt: 100 } }],
+        },
+        select: { deviceId: true },
+        distinct: ['deviceId'],
+      });
+      const abnormalIds = abnormalInMonth.map((r) => r.deviceId as string);
+
+      if (abnormalIds.length > 0) {
+        const history = await prisma.slaOlaLog.findMany({
+          where: {
+            deviceId: { in: abnormalIds },
+            reportDate: { gte: new Date(start.getTime() - SINCE_LOOKBACK_DAYS * dayMs), lt: end },
+          },
+          select: { deviceId: true, kondisiSla: true, kondisiOla: true, reportDate: true },
+          orderBy: [{ reportDate: 'asc' }, { timestamp: 'asc' }],
+        });
+
+        type DayState = 'NORMAL' | 'GANGGUAN' | 'MATI';
+        // deviceId -> (tanggal -> kondisi). Urut naik; isian terakhir di tanggal sama menimpa.
+        const series = new Map<string, Map<string, DayState>>();
+        for (const log of history) {
+          if (!log.deviceId) continue;
+          const state: DayState =
+            !log.kondisiSla || log.kondisiOla <= 0 ? 'MATI' : log.kondisiOla < 100 ? 'GANGGUAN' : 'NORMAL';
+          let days = series.get(log.deviceId);
+          if (!days) {
+            days = new Map();
+            series.set(log.deviceId, days);
+          }
+          days.set(log.reportDate.toISOString().slice(0, 10), state);
+        }
+
+        const startOfRun = (entries: Array<[string, DayState]>, match: (st: DayState) => boolean): string | null => {
+          let i = entries.length - 1;
+          while (i >= 0 && !match(entries[i][1])) i--;
+          if (i < 0 || entries[i][0] < startStr) return null; // tidak ada kejadian di bulan ini
+          while (i - 1 >= 0 && match(entries[i - 1][1])) i--;
+          return entries[i][0];
+        };
+
+        for (const [deviceId, days] of series) {
+          const entries = Array.from(days.entries());
+          const entry = data[deviceId] ?? (data[deviceId] = { text: '', day: 0 });
+          entry.problemSince = startOfRun(entries, (st) => st !== 'NORMAL');
+          entry.downSince = startOfRun(entries, (st) => st === 'MATI');
+        }
+      }
+
       return res.json({ success: true, bulan, tahun, data });
     } catch (error) {
       console.error('Error getKendalaSummary:', error);

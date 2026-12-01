@@ -146,6 +146,8 @@ function AppContent() {
   };
 
   // Handler for UPT SLA & OLA Data Entry via Centralized API
+  const [slaOlaRefreshKey, setSlaOlaRefreshKey] = useState(0);
+
   const handleSaveSlaOla = async (data: {
     uptStation: string;
     category: string;
@@ -161,6 +163,8 @@ function AppContent() {
     });
     setDevicesData(res.devices);
     setLastUpdate(res.lastSync);
+    // Beri tahu halaman SLA & OLA agar mengambil ulang tabel harian, rekap, dan kendala.
+    setSlaOlaRefreshKey((k) => k + 1);
     refreshAuditLogs();
   };
 
@@ -307,7 +311,7 @@ function AppContent() {
             <DashboardView devices={devicesData} stations={stationsData} lastUpdate={lastUpdate} onNavigate={(menu) => navigateMenu(menu)} />
           )}
 
-            {activeMenu === 'sla-ola' && <SlaOlaView devices={devicesData} stations={stationsData} />}
+            {activeMenu === 'sla-ola' && <SlaOlaView devices={devicesData} stations={stationsData} refreshKey={slaOlaRefreshKey} />}
 
             {activeMenu === 'kalibrasi' && (
               <CalibrationView

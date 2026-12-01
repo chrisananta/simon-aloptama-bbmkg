@@ -192,9 +192,6 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
   // Teknisi UPT & KaUPT hanya mengisi untuk UPT mereka sendiri 
   const isScopedToOwnUpt = permissions.isScopedToOwnUpt;
 
-  // Melacak alat mana saja yang SUDAH diisi dalam sesi buka-modal ini.
-  const [filledDeviceIds, setFilledDeviceIds] = useState<Set<string>>(new Set());
-
   const [selectedDeviceIds, setSelectedDeviceIds] = useState<Set<string>>(new Set());
 
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
@@ -262,6 +259,42 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
   const watchCategory = watch("category");
   const watchTanggal = watch("tanggal");
 
+  // Status "SUDAH DIISI" dihitung PER TANGGAL yang dipilih, dari isian harian di server
+  // (sumber yang sama dengan Tabel Pengisian SLA Harian), ditambah isian yang baru disimpan
+  // pada sesi ini (supaya langsung terkunci tanpa menunggu respons server).
+  const monthKeyOfTanggal = watchTanggal ? watchTanggal.slice(0, 7) : "";
+  const [serverDaily, setServerDaily] = useState<{
+    key: string;
+    data: Record<string, Record<number, unknown>>;
+  }>({ key: "", data: {} });
+  const [localFilled, setLocalFilled] = useState<Record<string, Set<string>>>({});
+  const [dailyReloadTick, setDailyReloadTick] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen || !monthKeyOfTanggal) return;
+    const [y, m] = monthKeyOfTanggal.split("-").map(Number);
+    if (!y || !m) return;
+    let cancelled = false;
+    apiClient.slaOlaDaily.fetch(m, y).then((result) => {
+      if (cancelled) return;
+      setServerDaily({ key: monthKeyOfTanggal, data: result ?? {} });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, monthKeyOfTanggal, dailyReloadTick]);
+
+  const filledDeviceIds = useMemo(() => {
+    const set = new Set<string>(localFilled[watchTanggal] ?? []);
+    if (watchTanggal && serverDaily.key === monthKeyOfTanggal) {
+      const day = Number(watchTanggal.slice(8, 10));
+      for (const [deviceId, days] of Object.entries(serverDaily.data)) {
+        if (days && days[day] !== undefined) set.add(deviceId);
+      }
+    }
+    return set;
+  }, [watchTanggal, monthKeyOfTanggal, serverDaily, localFilled]);
+
   // Tanggal default & maksimal = KEMARIN (pengisian hari ini untuk kondisi kemarin).
   const todayIsoWIT = useMemo(() => getYesterdayIsoWIT(), []);
   const minBackdateIsoWIT = useMemo(
@@ -274,7 +307,7 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setValue("tanggal", getYesterdayIsoWIT());
-      setFilledDeviceIds(new Set());
+      setLocalFilled({});
       setSelectedDeviceIds(new Set());
       setKendalaByDevice({});
       setSamePrevByDevice({});
@@ -410,12 +443,16 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
           kendala: kendalaFinal,
           tanggal: data.tanggal,
         });
+        // Kunci alat ini untuk TANGGAL yang barusan disimpan (tidak memengaruhi tanggal lain).
+        setLocalFilled((prev) => {
+          const next = new Set(prev[data.tanggal] ?? []);
+          next.add(deviceId);
+          return { ...prev, [data.tanggal]: next };
+        });
       }
 
-      // Tandai semua alat yang barusan disimpan sebagai "sudah diisi".
-      const updatedFilled = new Set(filledDeviceIds);
-      targetIds.forEach((id) => updatedFilled.add(id));
-      setFilledDeviceIds(updatedFilled);
+      // Selaraskan dengan data isian harian di server.
+      setDailyReloadTick((t) => t + 1);
       setSelectedDeviceIds(new Set());
       setKendalaByDevice((prev) => {
         const next = { ...prev };
@@ -529,9 +566,8 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
                   {String(errors.tanggal.message)}
                 </span>
               ) : isLateEntry ? (
-                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
-                  <AlertTriangle size={11} />
-                  Diisi Terlambat — data susulan untuk {formatDateIndo(watchTanggal)}
+                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-orange-700">
+                  Data susulan untuk {formatDateIndo(watchTanggal)}
                 </span>
               ) : (
                 <span className="text-[10px] text-slate-400 block">
@@ -771,8 +807,8 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
                   })}
                 </div>
                 {matchingDevices.length > 0 && matchingDevices.every((d) => filledDeviceIds.has(d.devicesId)) && (
-                  <div className="flex items-center gap-1.5 mt-1 px-2 py-1.5 bg-emerald-100 border border-emerald-300 rounded-lg text-[10px] font-bold text-emerald-800">
-                    <Check size={12} /> Semua alat di kategori ini sudah diisi hari ini. Anda bisa ganti filter jenis peralatan atau tutup form ini.
+                  <div className="flex items-center gap-1.5 mt-1 px-2 py-1.5 bg-emerald-700 border border-emerald-700 rounded-lg text-[10px] font-Regular text-white">
+                    <Check size={12} /> Semua alat di kategori ini sudah diisi. Anda bisa ganti filter jenis peralatan atau tutup form ini.
                   </div>
                 )}
               </div>
