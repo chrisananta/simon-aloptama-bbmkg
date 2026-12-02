@@ -218,6 +218,23 @@ Perubahan data kalibrasi adalah data master; yang boleh menulis hanya **Admin** 
 
 ---
 
+## 8b. PDF Server — `pdfRoutes.ts`
+
+### POST `/api/pdf/render` — wajib login (semua role), rate-limited 30/menit per IP
+
+Membuat PDF **teks vektor** dari HTML laporan memakai Chromium headless (jauh lebih kecil daripada PDF hasil screenshot, dan teksnya bisa dicari/diseleksi). Dipakai otomatis oleh frontend lewat `downloadFlowAsPdf()` dan `downloadPagesAsPdf()`; bila endpoint ini gagal, frontend kembali ke metode screenshot lokal.
+
+Dua mode body JSON (gambar harus berupa `data:` URI):
+
+- **Mode alir** (dokumen panjang dipotong otomatis; Genset, Perbaikan, Panduan): `orientation` (`portrait`/`landscape`), `marginMm`, `css`, `bodyHtml`, opsional `headerHtml` (kop full-bleed halaman pertama), `footerHtml` + `footerHeightMm` (footer berulang di tiap halaman), `filename`. Dirender dengan media `print` (header tabel berulang di tiap halaman).
+- **Mode halaman tetap** (tiap elemen = tepat satu halaman A4, orientasi boleh campur; Laporan Mingguan, Rekap Kalibrasi): `css`, `pages[]` berisi `{ html, orientation, marginMm }` (maks 60 halaman), `filename`. Dirender dengan media `screen` agar aturan `@media print` milik modal tidak ikut aktif.
+
+Respons: `200` `application/pdf` · `400` body tidak valid · `401` belum login · `429` antrean penuh / terlalu banyak permintaan · `501` Chromium tidak terpasang di server · `500` gagal render.
+
+Keamanan: HTML dari klien dianggap tidak tepercaya — dirender dengan CSP yang memblokir script, jaringan, dan frame; semua request selain `data:` dibatalkan (tidak ada akses `file://`/jaringan internal). Maksimal 2 render bersamaan, antrean 8, batas waktu 60 detik.
+
+---
+
 ## 9. History
 
 ### GET `/api/history?...` — wajib login

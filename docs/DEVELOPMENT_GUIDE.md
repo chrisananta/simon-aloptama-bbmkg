@@ -5,6 +5,7 @@
 ### Prasyarat
 - Node.js (LTS)
 - PostgreSQL (lokal atau remote)
+- *(Opsional, untuk unduh PDF dari server)* Chromium/Google Chrome/Edge. Dicari otomatis di lokasi umum; jika di tempat lain, set `CHROMIUM_PATH` di `.env`. Tanpa ini, tombol "Unduh PDF" tetap jalan lewat metode screenshot lokal (file lebih besar).
 
 ### Langkah setup
 
@@ -170,4 +171,5 @@ Contoh yang sudah dipakai: `public/geo/provinsi-indonesia.geojson`, diambil di `
 - [ ] Minimal ada **satu akun `SUPER_ADMIN`** (auto-seed tidak membuatnya)
 - [ ] `.env` **tidak** ikut ter-commit ke Git (`.gitignore` sudah mencakup `.env*`)
 - [ ] `npm run build && npm run start` dicoba dulu secara lokal sebelum deploy ke server
+- [ ] Image Docker dibangun ulang (Dockerfile kini memasang `chromium` untuk PDF server) dan "Unduh PDF" di laporan Genset dicoba: file harus berukuran kecil (puluhan–ratusan KB) dan teksnya bisa diseleksi
 - [ ] Endpoint terproteksi dicoba tanpa token (`curl http://.../api/devices`) → harus `401`

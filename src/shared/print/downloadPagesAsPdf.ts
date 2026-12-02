@@ -4,6 +4,8 @@
  * Library dimuat dinamis supaya tidak membebani bundle awal.
  */
 
+import { downloadFlowViaServer, downloadPagesViaServer } from './serverPdf';
+
 export interface PdfPageSpec {
   /** Elemen halaman di preview (akan disalin ke luar layar, aslinya tidak diubah). */
   element: HTMLElement;
@@ -31,8 +33,23 @@ const waitImages = (root: HTMLElement) =>
     )
   );
 
-export async function downloadPagesAsPdf(pages: PdfPageSpec[], filename: string, scale = 3): Promise<void> {
+export async function downloadPagesAsPdf(
+  pages: PdfPageSpec[],
+  filename: string,
+  scale = 3,
+  /** false = paksa metode lokal (screenshot). Bawaan: coba server dulu, lalu otomatis kembali ke lokal bila gagal. */
+  useServer = true
+): Promise<void> {
   if (pages.length === 0) throw new Error('Tidak ada halaman untuk diunduh.');
+
+  if (useServer) {
+    try {
+      await downloadPagesViaServer(pages, filename);
+      return;
+    } catch (err) {
+      console.warn('PDF server gagal, memakai metode lokal (screenshot):', err);
+    }
+  }
 
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
   if (document.fonts?.ready) await document.fonts.ready;
@@ -96,6 +113,11 @@ export interface FlowPdfOptions {
   /** true = elemen sudah terpasang dengan lebar yang benar (mis. di dalam iframe), tidak disalin. */
   mounted?: boolean;
   scale?: number;
+  /**
+   * false = paksa metode lokal (screenshot). Bawaan: coba server dulu (PDF teks vektor, ukuran kecil),
+   * lalu otomatis kembali ke metode lokal bila server tidak tersedia.
+   */
+  useServer?: boolean;
 }
 
 const BREAK_CANDIDATES = 'tr, li, p, h1, h2, h3, h4, img';
@@ -103,6 +125,19 @@ const HEADING = /^H[1-4]$/;
 const MAX_CANVAS_PX = 16000;
 
 export async function downloadFlowAsPdf(opts: FlowPdfOptions): Promise<void> {
+  if (opts.useServer !== false) {
+    try {
+      await downloadFlowViaServer(opts);
+      return;
+    } catch (err) {
+      console.warn('PDF server gagal, memakai metode lokal (screenshot):', err);
+    }
+  }
+  return downloadFlowAsPdfLocal(opts);
+}
+
+/** Metode lokal lama: render ke gambar di browser lalu susun dengan jsPDF. Dipakai sebagai cadangan. */
+async function downloadFlowAsPdfLocal(opts: FlowPdfOptions): Promise<void> {
   const { orientation, marginMm, scale = 3 } = opts;
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
   if (document.fonts?.ready) await document.fonts.ready;

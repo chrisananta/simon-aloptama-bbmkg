@@ -19,3 +19,18 @@ export const loginRateLimiter = rateLimit({
     message: 'Terlalu banyak percobaan login gagal. Silakan coba lagi dalam beberapa menit.',
   },
 });
+
+/**
+ * Batasi pembuatan PDF di server (Chromium cukup berat): maksimal 30 permintaan per menit per IP.
+ * Cukup longgar untuk pemakaian normal, tapi mencegah satu klien membanjiri server.
+ */
+export const pdfRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Terlalu banyak permintaan PDF. Silakan coba lagi sebentar lagi.',
+  },
+});

@@ -11,6 +11,7 @@ import { verifyToken } from '../middleware/authMiddleware.js';
 import { prisma } from '../db/prisma.js';
 import gensetRoutes from './gensetRoutes.js';
 import perbaikanRoutes from './perbaikanRoutes.js';
+import pdfRoutes from './pdfRoutes.js';
 
 const apiRouter = Router();
 
@@ -26,6 +27,7 @@ apiRouter.use('/', auditLogRoutes);
 apiRouter.use('/', petugasRoutes);
 apiRouter.use('/', gensetRoutes);
 apiRouter.use('/', perbaikanRoutes);
+apiRouter.use('/', pdfRoutes);
 
 // Endpoint Riwayat Operasional & Historis (Wajib Login)
 apiRouter.get('/history', verifyToken, historyController.getHistoryLogs);

@@ -37,12 +37,21 @@ RUN npm run build
 ##########################
 FROM node:20-bookworm-slim AS runner
 
+# chromium + font: mesin PDF sisi server (POST /api/pdf/render, lihat simon-backend/src/services/pdfRenderer.ts).
+# fonts-liberation = pengganti Arial (kop surat), fonts-crosextra-carlito = pengganti Calibri (tabel Rekap Kalibrasi),
+# fonts-dejavu-core = cadangan glyph umum.
+# Inter & Poppins tidak dipasang di sini: dibaca dari node_modules/@fontsource lalu ditanam ke dokumen.
 RUN apt-get update -y && apt-get install -y --no-install-recommends \
     openssl \
     ca-certificates \
+    chromium \
+    fonts-liberation \
+    fonts-crosextra-carlito \
+    fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production
+ENV CHROMIUM_PATH=/usr/bin/chromium
 WORKDIR /app
 
 # node_modules dibawa apa adanya dari builder (termasuk prisma CLI,
