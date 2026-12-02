@@ -16,6 +16,8 @@ import path from 'path';
 import puppeteer, { Browser } from 'puppeteer-core';
 
 export interface PdfRenderInput {
+  /** Judul dokumen (metadata PDF). Tanpa ini Chrome menampilkan "about:blank" di tab. */
+  title?: string;
   orientation: 'portrait' | 'landscape';
   marginMm: number;
   /** CSS hasil salinan stylesheet aplikasi (Tailwind, dll.) + CSS khusus laporan. */
@@ -26,6 +28,21 @@ export interface PdfRenderInput {
   /** Footer (mis. TTE) yang diulang di bawah SETIAP halaman. */
   footerHtml?: string;
   footerHeightMm?: number;
+}
+
+/** Mode halaman tetap: tiap elemen = tepat satu halaman PDF (orientasi & margin boleh beda per halaman). */
+export interface PdfPageSpec {
+  html: string;
+  orientation: 'portrait' | 'landscape';
+  marginMm: number;
+}
+
+export interface PdfPagesInput {
+  /** Judul dokumen (metadata PDF). Tanpa ini Chrome menampilkan "about:blank" di tab. */
+  title?: string;
+  /** CSS hasil salinan stylesheet aplikasi (Tailwind, dll.) + CSS khusus laporan. */
+  css: string;
+  pages: PdfPageSpec[];
 }
 
 export class PdfEngineUnavailableError extends Error {}
@@ -163,6 +180,28 @@ const CSP =
 
 const num = (v: number) => Number(v.toFixed(2));
 
+/**
+ * CSS aplikasi sering memuat aturan khusus tombol cetak browser, mis. `@media print { body * { visibility: hidden } }`
+ * (Laporan Mingguan). Di server, salinan laporan tidak berada di dalam pembungkus yang dikecualikan aturan itu,
+ * sehingga seluruh halaman jadi putih. Aturan ini ditaruh PALING AKHIR dengan spesifisitas sama (!important,
+ * yang terakhir menang) supaya isi dokumen selalu terlihat.
+ */
+const FORCE_VISIBLE_CSS = 'body > *, body > * * { visibility: visible !important; }';
+
+/**
+ * Bersihkan CSS dari klien: buang @import (diblokir CSP juga) dan buang aturan isolasi cetak
+ * `body * { visibility: hidden !important }` yang hanya berguna untuk window.print() di browser.
+ */
+const sanitizeClientCss = (css: string) =>
+  css
+    .replace(/@import\s+[^;]+;/gi, '')
+    .replace(/body\s+\*\s*\{\s*visibility\s*:\s*hidden\s*!important\s*;?\s*\}/gi, '')
+    .replace(/<\/style/gi, '<\\/style');
+
+const titleTag = (t?: string) =>
+  t ? `<title>${t.replace(/\.pdf$/i, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</title>` : '';
+
+
 function buildBaseCss(input: PdfRenderInput): string {
   const m = input.marginMm;
   const size = input.orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait';
@@ -199,6 +238,7 @@ table.pdf-shell > thead > tr > td, table.pdf-shell > tbody > tr > td, table.pdf-
     : ''
 }
 ${hasFooter ? '.pdf-footer { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; background: #fff; }' : ''}
+${FORCE_VISIBLE_CSS}
 `;
 }
 
@@ -218,10 +258,11 @@ export function buildPdfDocument(input: PdfRenderInput): string {
   const header = hasHeader ? `<div class="pdf-header">${input.headerHtml}</div>` : '';
 
   // CSS dari klien dibersihkan dari @import (akan diblokir juga oleh CSP, ini sekadar merapikan).
-  const clientCss = input.css.replace(/@import\s+[^;]+;/gi, '').replace(/<\/style/gi, '<\\/style');
+  const clientCss = sanitizeClientCss(input.css);
 
   return `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
+${titleTag(input.title)}
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>${buildFontCss()}</style>
 <style>${clientCss}</style>
@@ -229,11 +270,84 @@ export function buildPdfDocument(input: PdfRenderInput): string {
 </head><body>${header}${shell}${footer}</body></html>`;
 }
 
+const A4_MM = { w: 210, h: 297 };
+
+/**
+ * Mode halaman tetap. Tiap lembar dibungkus kotak seukuran area konten halaman (dikurangi 1px) dengan
+ * overflow tersembunyi, supaya lembar yang sedikit lebih tinggi tidak melahirkan halaman kosong ekstra.
+ *
+ * Kasus umum (semua halaman satu orientasi & satu margin, mis. Laporan Mingguan) memakai satu @page biasa.
+ * @page bernama (pg0, pg1, ...) hanya dipakai bila orientasi/margin benar-benar berbeda antarhalaman.
+ */
+export function buildPagesDocument(input: PdfPagesInput): string {
+  const last = input.pages.length - 1;
+  const first = input.pages[0];
+  const uniform = input.pages.every((p) => p.orientation === first.orientation && p.marginMm === first.marginMm);
+
+  const geometry = (p: PdfPageSpec) => {
+    const landscape = p.orientation === 'landscape';
+    const pageW = landscape ? A4_MM.h : A4_MM.w;
+    const pageH = landscape ? A4_MM.w : A4_MM.h;
+    return {
+      size: landscape ? 'A4 landscape' : 'A4 portrait',
+      w: num(pageW - p.marginMm * 2),
+      h: num(pageH - p.marginMm * 2),
+    };
+  };
+  const box = (g: { w: number; h: number }, breakAfter: boolean) =>
+    `width: ${g.w}mm; height: calc(${g.h}mm - 1px); overflow: hidden; box-sizing: border-box;${breakAfter ? ' break-after: page;' : ''}`;
+
+  let rules: string;
+  if (uniform) {
+    const g = geometry(first);
+    rules = `@page { size: ${g.size}; margin: ${first.marginMm}mm; }
+.pdf-page { ${box(g, false)} break-after: page; }
+.pdf-page:last-child { break-after: auto; }`;
+  } else {
+    rules = input.pages
+      .map((p, i) => {
+        const g = geometry(p);
+        return `@page pg${i} { size: ${g.size}; margin: ${p.marginMm}mm; }
+.pdf-page-${i} { page: pg${i}; ${box(g, i < last)} }`;
+      })
+      .join('\n');
+  }
+
+  const body = input.pages
+    .map((p, i) => `<div class="pdf-page pdf-page-${i}"><div class="pdf-fit">${p.html}</div></div>`)
+    .join('');
+  const clientCss = sanitizeClientCss(input.css);
+
+  return `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+${titleTag(input.title)}
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<style>${buildFontCss()}</style>
+<style>${clientCss}</style>
+<style>
+${rules}
+html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; height: auto !important; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+img { break-inside: avoid; }
+.pdf-fit { width: 100%; }
+/* Satu elemen = satu halaman: aturan halaman/pemisah milik elemen di dalamnya (mis. .page-landscape { page: ...; break-before: page })
+   dinetralkan supaya tidak melahirkan halaman kosong atau berbenturan dengan @page milik pembungkus. */
+.pdf-page * { page: auto !important; break-before: auto !important; break-after: auto !important; }
+${FORCE_VISIBLE_CSS}
+</style>
+</head><body>${body}</body></html>`;
+}
+
 // ---------------------------------------------------------------------------------------
 // Render
 // ---------------------------------------------------------------------------------------
 
-export async function renderPdf(input: PdfRenderInput): Promise<Buffer> {
+export async function renderPdf(input: PdfRenderInput | PdfPagesInput): Promise<Buffer> {
+  console.log(
+    '[pdf] render',
+    'pages' in input ? `mode=pages halaman=${input.pages.length}` : 'mode=alir',
+    `title=${input.title ?? '-'}`
+  );
   await acquireSlot();
   if (idleTimer) clearTimeout(idleTimer);
   let page: Awaited<ReturnType<Browser['newPage']>> | null = null;
@@ -250,11 +364,29 @@ export async function renderPdf(input: PdfRenderInput): Promise<Buffer> {
       else void req.abort('blockedbyclient');
     });
 
-    await page.setContent(buildPdfDocument(input), { waitUntil: 'load', timeout: RENDER_TIMEOUT_MS });
+    const html = 'pages' in input ? buildPagesDocument(input) : buildPdfDocument(input);
+    await page.setContent(html, { waitUntil: 'load', timeout: RENDER_TIMEOUT_MS });
     try {
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
     } catch {
       // abaikan; font tertanam tetap termuat saat layout
+    }
+
+    // Mode halaman tetap: lembar yang lebih tinggi dari area halaman diperkecil proporsional (rata tengah,
+    // tanpa menyusun ulang teks), sama seperti metode screenshot lama, bukan terpotong.
+    if ('pages' in input) {
+      await page.evaluate(() => {
+        document.querySelectorAll<HTMLElement>('.pdf-page').forEach((box) => {
+          const fit = box.firstElementChild as HTMLElement | null;
+          if (!fit) return;
+          const avail = box.clientHeight;
+          const need = fit.offsetHeight;
+          if (avail > 0 && need > avail + 4) {
+            fit.style.transformOrigin = 'top center';
+            fit.style.transform = `scale(${avail / need})`;
+          }
+        });
+      });
     }
 
     const pdf = await page.pdf({

@@ -3,6 +3,7 @@ import printlogobmkg from '../../assets/images/BMKGLogo.png';
 import { X, Download, Loader2, FileText, Eye } from 'lucide-react';
 import { AloptamaDevice } from '../../shared/types';
 import { apiClient } from '../../shared/api';
+import { downloadPagesAsPdf } from '../../shared/print/downloadPagesAsPdf';
 
 export interface UptRekapRow {
   no: number;
@@ -202,68 +203,24 @@ export const UptSlaOlaReportModal: React.FC<UptSlaOlaReportModalProps> = ({
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   /**
-   * Unduh PDF langsung (tanpa dialog cetak): tiap halaman (portrait/landscape) di preview
-   * dirender ke gambar lalu disusun menjadi satu file PDF A4.
+   * Unduh PDF langsung (tanpa dialog cetak): tiap halaman (portrait/landscape) di preview jadi satu halaman PDF.
+   * Dibuat di server (teks vektor, ukuran kecil); bila server tidak tersedia otomatis memakai metode screenshot lokal.
    */
   const handleDownloadPdf = async () => {
     const area = document.getElementById('upt-printable-report-area');
     if (!area || isDownloading) return;
     setIsDownloading(true);
     setDownloadError(null);
-
-    const MM_TO_PX = 96 / 25.4;
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import('html2canvas-pro'),
-        import('jspdf'),
-      ]);
-      const pageEls = Array.from(area.querySelectorAll<HTMLElement>('.page-portrait, .page-landscape'));
-      if (pageEls.length === 0) throw new Error('Tidak ada halaman untuk diunduh.');
-      if (document.fonts?.ready) await document.fonts.ready;
-
-      let pdf: InstanceType<typeof jsPDF> | null = null;
-
-      for (const el of pageEls) {
-        const landscape = el.classList.contains('page-landscape');
-        const pageW = landscape ? 297 : 210;
-        const pageH = landscape ? 210 : 297;
-        const contentW = pageW - PAGE_MARGIN_MM * 2;
-        const contentH = pageH - PAGE_MARGIN_MM * 2;
-
-        // Salin halaman ke wadah di luar layar dengan ukuran asli (tanpa scale/padding preview).
-        const holder = document.createElement('div');
-        holder.style.cssText = `position:fixed;left:-100000px;top:0;width:${contentW * MM_TO_PX}px;background:#fff;`;
-        const clone = el.cloneNode(true) as HTMLElement;
-        clone.style.cssText +=
-          ';width:100%;max-width:none;min-height:0;padding:0;margin:0;box-shadow:none;border:none;transform:none;';
-        holder.appendChild(clone);
-        document.body.appendChild(holder);
-
-        try {
-          await Promise.all(
-            Array.from(clone.querySelectorAll('img')).map((img) =>
-              img.complete ? Promise.resolve() : new Promise<void>((r) => { img.onload = () => r(); img.onerror = () => r(); })
-            )
-          );
-          const canvas = await html2canvas(clone, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
-
-          let w = contentW;
-          let h = (canvas.height * w) / canvas.width;
-          if (h > contentH) {
-            h = contentH;
-            w = (canvas.width * h) / canvas.height;
-          }
-
-          const orientation = landscape ? 'landscape' : 'portrait';
-          if (!pdf) pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
-          else pdf.addPage('a4', orientation);
-          pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', PAGE_MARGIN_MM + (contentW - w) / 2, PAGE_MARGIN_MM, w, h);
-        } finally {
-          document.body.removeChild(holder);
-        }
-      }
-
-      pdf?.save(`Laporan Kinerja Aloptama - ${uptName} (${month} ${year}).pdf`);
+      const pages = Array.from(area.querySelectorAll<HTMLElement>('.page-portrait, .page-landscape')).map((element) => ({
+        element,
+        orientation: element.classList.contains('page-landscape') ? ('landscape' as const) : ('portrait' as const),
+        marginMm: PAGE_MARGIN_MM,
+        // Salinan memakai ukuran asli (tanpa scale/padding/bayangan preview).
+        cloneCss: 'width:100%;max-width:none;min-height:0;padding:0;margin:0;box-shadow:none;border:none;transform:none;',
+      }));
+      if (pages.length === 0) throw new Error('Tidak ada halaman untuk diunduh.');
+      await downloadPagesAsPdf(pages, `Laporan Kinerja Aloptama - ${uptName} (${month} ${year}).pdf`);
     } catch (err) {
       console.error('Gagal membuat PDF:', err);
       setDownloadError('Gagal membuat PDF. Coba lagi.');

@@ -55,8 +55,8 @@ export const pdfController = {
     const { filename, ...input } = parsed.data;
 
     try {
-      const pdf = await renderPdf(input);
       const name = safeFilename(filename);
+      const pdf = await renderPdf({ ...input, title: name });
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Length', String(pdf.length));
       res.setHeader('Content-Disposition', `attachment; filename="document.pdf"; filename*=UTF-8''${encodeURIComponent(name)}`);
