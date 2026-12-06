@@ -132,3 +132,20 @@ export function requireSuperAdminOrTeknisi(req: AuthRequest, res: Response, next
   }
   next();
 }
+
+/**
+ * Dipasang SETELAH verifyToken. Mengizinkan SUPER_ADMIN, ADMIN_INSKAL, dan
+ * TEKNISI_UPT. Dipakai untuk melihat & mengoreksi entri master/monitoring
+ * SLA-OLA (GET, PUT, DELETE /sla-ola/logs). Pembatasan lanjutan
+ * untuk Teknisi (hanya entri UPT sendiri) dilakukan di slaOlaController.
+ */
+export function requireAdminOrTeknisi(req: AuthRequest, res: Response, next: NextFunction) {
+  const role = req.user?.role;
+  if (!req.user || (role !== 'SUPER_ADMIN' && role !== 'ADMIN_INSKAL' && role !== 'TEKNISI_UPT')) {
+    return res.status(403).json({
+      success: false,
+      message: 'Akses ditolak. Aksi ini hanya diizinkan untuk Admin atau Teknisi UPT.',
+    });
+  }
+  next();
+}

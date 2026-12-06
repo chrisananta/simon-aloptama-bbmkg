@@ -11,7 +11,7 @@ import {
   isDeviceActiveInMonth,
   diffDaysDateOnly,
 } from '../utils/dateUtils.js';
-import { isSameUptStation } from '../utils/uptMatch.js';
+import { isSameUptStation, getUptAliases } from '../utils/uptMatch.js';
 import { resolveMonthlyScores } from '../utils/slaOlaMonthly.js';
 
 // Batas maksimal mundur untuk pengisian SLA/OLA susulan (hari).
@@ -548,6 +548,15 @@ export const slaOlaController = {
         where.reportDate = { gte: start, lt: end };
       }
 
+      // Teknisi UPT hanya boleh melihat entri milik UPT-nya sendiri.
+      if (req.user?.role === 'TEKNISI_UPT') {
+        const aliases = await getUptAliases(req.user.uptStation);
+        if (aliases.length === 0) {
+          return res.json({ success: true, count: 0, data: [] });
+        }
+        where.OR = aliases.map((a) => ({ uptStation: { equals: a, mode: 'insensitive' } }));
+      }
+
       const logs = await prisma.slaOlaLog.findMany({
         where,
         orderBy: { reportDate: 'desc' },
@@ -595,6 +604,17 @@ export const slaOlaController = {
       const existingLog = await prisma.slaOlaLog.findUnique({ where: { id } });
       if (!existingLog) {
         return res.status(404).json({ success: false, message: 'Entri log SLA/OLA tidak ditemukan.' });
+      }
+
+      // Teknisi UPT: hanya boleh mengoreksi entri milik UPT-nya sendiri.
+      if (req.user?.role === 'TEKNISI_UPT') {
+        const own = await isSameUptStation(existingLog.uptStation, req.user.uptStation);
+        if (!own) {
+          return res.status(403).json({
+            success: false,
+            message: 'Akses ditolak. Anda hanya dapat mengedit entri SLA/OLA milik UPT Anda sendiri.',
+          });
+        }
       }
 
       const { kondisiSla, kondisiOla, kendala } = parsed.data;
@@ -676,6 +696,17 @@ export const slaOlaController = {
       const existingLog = await prisma.slaOlaLog.findUnique({ where: { id } });
       if (!existingLog) {
         return res.status(404).json({ success: false, message: 'Entri log SLA/OLA tidak ditemukan.' });
+      }
+
+      // Teknisi UPT: hanya boleh menghapus entri milik UPT-nya sendiri.
+      if (req.user?.role === 'TEKNISI_UPT') {
+        const own = await isSameUptStation(existingLog.uptStation, req.user.uptStation);
+        if (!own) {
+          return res.status(403).json({
+            success: false,
+            message: 'Akses ditolak. Anda hanya dapat menghapus entri SLA/OLA milik UPT Anda sendiri.',
+          });
+        }
       }
 
       await prisma.$transaction(async (tx) => {

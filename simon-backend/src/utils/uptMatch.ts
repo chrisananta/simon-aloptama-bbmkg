@@ -25,3 +25,28 @@ export async function isSameUptStation(
   };
   return keyOf(na) === keyOf(nb);
 }
+
+/**
+ * Semua penulisan yang mungkin untuk UPT milik user (kode stasiun, nama
+ * stasiun, dan nilai mentahnya). Dipakai untuk memfilter data per UPT
+ * langsung di query database.
+ */
+export async function getUptAliases(upt: string | null | undefined): Promise<string[]> {
+  const raw = (upt ?? '').trim();
+  if (!raw) return [];
+  const station = await prisma.uptStation.findFirst({
+    where: {
+      OR: [
+        { stationid: { equals: raw, mode: 'insensitive' } },
+        { name: { equals: raw, mode: 'insensitive' } },
+      ],
+    },
+    select: { stationid: true, name: true },
+  });
+  const set = new Set<string>([raw]);
+  if (station) {
+    set.add(station.stationid);
+    set.add(station.name);
+  }
+  return Array.from(set);
+}

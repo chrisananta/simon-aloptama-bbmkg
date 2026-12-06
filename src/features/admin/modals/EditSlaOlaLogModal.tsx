@@ -30,7 +30,6 @@ export const EditSlaOlaLogModal: React.FC<EditSlaOlaLogModalProps> = ({
       <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
         <div className="bg-[#0A203C] text-white px-5 py-4 flex items-center justify-between shrink-0 gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Activity size={18} className="text-blue-400 shrink-0" />
             <div className="min-w-0">
               <h3 className="font-extrabold text-sm sm:text-base leading-tight">Koreksi Entri SLA/OLA</h3>
               <p className="text-[11px] text-slate-300 truncate">
@@ -48,9 +47,6 @@ export const EditSlaOlaLogModal: React.FC<EditSlaOlaLogModalProps> = ({
         </div>
 
         <form onSubmit={handleSaveEditLog} className="p-5 space-y-4 text-xs text-slate-700">
-          <p className="text-[11px] text-slate-500 bg-amber-50 border border-amber-100 px-3 py-2 rounded-lg">
-            Tanggal laporan: <strong className="text-slate-800">{editingLog.reportDate || '-'}</strong>. Gunakan form ini untuk mengoreksi nilai yang salah diinput UPT — tanggal tidak dapat diubah.
-          </p>
 
           <div>
             <label className="block font-bold text-slate-600 mb-1.5">Status SLA (Ketersediaan)</label>
@@ -86,6 +82,7 @@ export const EditSlaOlaLogModal: React.FC<EditSlaOlaLogModalProps> = ({
               type="number"
               min={0}
               max={100}
+              step={0.5}
               value={editLogOlaVal}
               onChange={(e) => setEditLogOlaVal(Number(e.target.value))}
               className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 font-bold text-slate-800"

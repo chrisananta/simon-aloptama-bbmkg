@@ -25,6 +25,8 @@ interface MasterAlatTabProps {
   canAdd?: boolean;
   canDelete?: boolean;
   showUptFilter?: boolean;
+  // Kolom ID Alat (disembunyikan untuk Teknisi UPT)
+  showIdColumn?: boolean;
   // Search & filter kategori
   showSearchAndCategory?: boolean;
   // Tombol Ekspor CSV
@@ -55,6 +57,7 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
   canAdd = true,
   canDelete = true,
   showUptFilter = true,
+  showIdColumn = true,
   showSearchAndCategory = true,
   canExport = true,
 }) => {
@@ -194,8 +197,8 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
-                    <th className="p-3.5 pl-4">ID Alat</th>
-                    <th className="p-3.5">Nama Peralatan</th>
+                    {showIdColumn && <th className="p-3.5 pl-4">ID Alat</th>}
+                    <th className={`p-3.5 ${showIdColumn ? '' : 'pl-4'}`}>Nama Peralatan</th>
                     <th className="p-3.5">Kategori</th>
                     <th className="p-3.5">Stasiun UPT Pengelola</th>
                     <th className="p-3.5 text-center">PIC Kalibrasi</th>
@@ -207,17 +210,19 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
                 <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                   {filteredDevices.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-slate-400">
+                      <td colSpan={showIdColumn ? 8 : 7} className="p-8 text-center text-slate-400">
                         Tidak ada peralatan yang cocok dengan kriteria pencarian.
                       </td>
                     </tr>
                   ) : (
                     filteredDevices.slice(0, 100).map((dev) => (
                       <tr key={dev.devicesId} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="p-3.5 pl-4 font-semibold text-[#0052CC] whitespace-nowrap">
-                          {dev.devicesId}
-                        </td>
-                        <td className="p-3.5 text-slate-800 font-semibold">
+                        {showIdColumn && (
+                          <td className="p-3.5 pl-4 font-semibold text-[#0052CC] whitespace-nowrap">
+                            {dev.devicesId}
+                          </td>
+                        )}
+                        <td className={`p-3.5 text-slate-800 font-semibold ${showIdColumn ? '' : 'pl-4'}`}>
                           <div>{dev.site}</div>
                           {dev.calibrationOnly && (
                             <span
@@ -265,7 +270,7 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
                         </td>
                         <td className="p-3.5 text-center whitespace-nowrap">
                           {dev.calibrationStatus === 'VALID' && (
-                            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-semibold text-[11px] rounded-full border border-emerald-200">
+                            <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-semibold text-[11px] rounded-full">
                               VALID
                             </span>
                           )}

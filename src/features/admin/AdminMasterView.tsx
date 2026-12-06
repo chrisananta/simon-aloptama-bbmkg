@@ -416,6 +416,7 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
       const q = monitoringSearch.toLowerCase();
       return (
         log.kodeAlat.toLowerCase().includes(q) ||
+        (log.category || '').toLowerCase().includes(q) ||
         log.namaAlat.toLowerCase().includes(q)
       );
     })
@@ -437,7 +438,8 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
     e.preventDefault();
     if (!editingLog) return;
     const sla = Math.min(100, Math.max(0, Math.round(Number(editLogSlaVal))));
-    const ola = Math.min(100, Math.max(0, Math.round(Number(editLogOlaVal))));
+    // OLA boleh desimal kelipatan 0,5 (sama seperti form pengisian harian).
+    const ola = Math.min(100, Math.max(0, Math.round((Number(editLogOlaVal) || 0) * 2) / 2));
     try {
       const { devices: updatedDevices } = await apiClient.slaOlaLogs.update(
         editingLog.id,
@@ -817,29 +819,22 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
           </button>
         </div>
       )}
-      {/* 1. TOP TITLE HEADER */}
-      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-        <div className="flex items-start gap-3 sm:gap-4">
-          <div className="p-2 sm:p-3 bg-blue-50 text-[#0052CC] rounded-xl border border-blue-100 flex items-center justify-center shadow-xs shrink-0">
-            <Database size={15} className="sm:w-7 sm:h-7" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs text-slate-400 hidden xs:inline">• BBMKG Wilayah V Papua</span>
-            </div>
-            <h1 className="text-base sm:text-2xl font-black text-slate-900 tracking-tight mt-1 leading-snug">
-              {isTeknisiAlatMode ? 'Master Alat' : 'Pengelolaan Database Master'}
-            </h1>
-            {isTeknisiAlatMode ? (
-              <p className="text-slate-500 text-[11px] sm:text-xs mt-0.5 leading-relaxed">
-                Perbarui data master alat milik <span className="font-bold text-slate-700">{stations[0]?.name || user?.uptStation || 'UPT Anda'}</span> jika ada perubahan.
-              </p>
-            ) : (
-            <p className="text-slate-500 text-[11px] sm:text-xs mt-0.5 leading-relaxed">
+      {/* 1. TOP TITLE HEADER (gaya sama dengan header halaman SLA & OLA / Kalibrasi) */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3.5">
+        <div className="min-w-0">
+          <h2 className="font-heading font-bold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
+            <Database size={20} className="text-[#0052CC] sm:w-5 sm:h-5" />
+            {isTeknisiAlatMode ? 'Pengelolaan Database' : 'Pengelolaan Database Master'}
+          </h2>
+          {isTeknisiAlatMode ? (
+            <p className="text-xs text-slate-500 mt-0.5">
+              Perbarui data master alat serta koreksi/hapus entri SLA/OLA milik <span className="font-bold text-slate-700">{stations[0]?.name || user?.uptStation || 'UPT Anda'}</span> jika ada perubahan.
+            </p>
+          ) : (
+            <p className="text-xs text-slate-500 mt-0.5">
               Ubah data <code className="text-blue-700 font-bold bg-blue-50 px-1.5 py-0.5 rounded">master_stasiun</code>, <code className="text-blue-700 font-bold bg-blue-50 px-1.5 py-0.5 rounded">master_alat</code>, serta data petugas dan akun. Jejak perubahan tercatat otomatis di menu <code className="text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded">Audit Log</code>.
             </p>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
@@ -848,11 +843,17 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
         {isTeknisiAlatMode && (
           <button
             onClick={() => setActiveTab('master_alat')}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer bg-[#0052CC] text-white shadow-md shadow-blue-500/20"
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              activeTab === 'master_alat'
+                ? 'bg-[#0052CC] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
           >
             <Radio size={16} />
             <span>master_alat</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 text-white">
+            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+              activeTab === 'master_alat' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+            }`}>
               {devices.length} Alat
             </span>
           </button>
@@ -897,7 +898,6 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
         </>
         )}
 
-        {!isTeknisiAlatMode && (
         <button
           onClick={() => setActiveTab('monitoring_sla_ola')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
@@ -914,7 +914,6 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
             Harian
           </span>
         </button>
-        )}
 
         {isFullMasterAccess && (
         <>
@@ -991,11 +990,12 @@ export const AdminMasterView: React.FC<AdminMasterViewProps> = ({
           canAdd={!isTeknisiAlatMode}
           canDelete={!isTeknisiAlatMode}
           showUptFilter={!isTeknisiAlatMode}
+          showIdColumn={!isTeknisiAlatMode}
           showSearchAndCategory={!isTeknisiAlatMode}
         />
       )}
 
-      {activeTab === 'monitoring_sla_ola' && !isTeknisiAlatMode && (
+      {activeTab === 'monitoring_sla_ola' && (
         <MonitoringSlaOlaTab
           filteredMonitoringLogs={filteredMonitoringLogs}
           isLoadingMonitoringLogs={isLoadingMonitoringLogs}

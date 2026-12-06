@@ -108,7 +108,7 @@ Backend mendaftarkan seluruh grup route di root (`/api/...`), tanpa alias namesp
 | Stations | `/api/stations` | `SUPER_ADMIN` |
 | Petugas | `/api/petugas` | `SUPER_ADMIN` |
 | SLA/OLA (pengisian harian) | `/api/sla-ola` | `TEKNISI_UPT` (UPT sendiri) atau `SUPER_ADMIN` |
-| SLA/OLA (monitoring/koreksi log) | `/api/sla-ola/logs` | `ADMIN_INSKAL` atau `SUPER_ADMIN` (baca, koreksi, hapus) |
+| SLA/OLA (monitoring/koreksi log) | `/api/sla-ola/logs` | `ADMIN_INSKAL` atau `SUPER_ADMIN` (baca, koreksi, hapus); `TEKNISI_UPT` (baca, koreksi & hapus entri UPT sendiri) |
 | Kalibrasi | `/api/calibration` | `ADMIN_INSKAL` atau `SUPER_ADMIN` |
 | Perbaikan | `/api/perbaikan` | `ADMIN_INSKAL` atau `SUPER_ADMIN` (tulis) |
 | Genset | `/api/genset` | `ADMIN_INSKAL` atau `SUPER_ADMIN` (baca & tulis) |
@@ -116,7 +116,7 @@ Backend mendaftarkan seluruh grup route di root (`/api/...`), tanpa alias namesp
 | History | `/api/history` | — (read-only, wajib login) |
 | Health check | `/api/health`, `/api/connection-stream` | — (publik, tanpa token) |
 
-Semua endpoint baca (GET) cukup wajib login, kecuali yang dicatat di [API.md](./API.md) (mis. `GET /api/sla-ola/logs` dan `GET /api/genset` butuh Admin Inskal/Super Admin).
+Semua endpoint baca (GET) cukup wajib login, kecuali yang dicatat di [API.md](./API.md) (mis. `GET /api/sla-ola/logs` butuh Admin Inskal/Super Admin/Teknisi UPT, dan `GET /api/genset` butuh Admin Inskal/Super Admin).
 
 ---
 

@@ -221,7 +221,7 @@ export const authService = {
         return {
           allowedMenus: ['dashboard', 'sla-ola', 'kalibrasi', 'sertifikat', 'panduan', 'admin-master'],
           canAddCalibration: false,
-          // Teknisi boleh membuka Database Master, tapi HANYA tab master_alat, milik UPT-nya sendiri dan HANYA aksi edit (lihat masterDataScope).
+          // Teknisi boleh membuka Database Master, tapi HANYA tab master_alat & monitoring_sla_ola, milik UPT-nya sendiri dan HANYA aksi edit alat (tanpa tambah/hapus alat) serta koreksi/hapus entri SLA/OLA (lihat masterDataScope).
           canManageMasterData: true,
           canViewAuditLogs: false,
           canClearAuditLogs: false,

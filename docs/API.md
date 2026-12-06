@@ -127,9 +127,9 @@ Entry harian diisi rutin oleh **Teknisi UPT** (UPT sendiri) atau **Super Admin**
 | GET | `/api/sla-ola/daily?bulan=M&tahun=YYYY` | Login |
 | GET | `/api/sla-ola/range?from=YYYY-MM-DD&to=YYYY-MM-DD` | Login |
 | GET | `/api/sla-ola/kendala?bulan=M&tahun=YYYY` | Login |
-| GET | `/api/sla-ola/logs[?bulan=M&tahun=YYYY]` | Login + Admin |
-| PUT | `/api/sla-ola/logs/:id` | Login + Admin |
-| DELETE | `/api/sla-ola/logs/:id` | Login + Admin |
+| GET | `/api/sla-ola/logs[?bulan=M&tahun=YYYY]` | Login + Admin / Teknisi UPT (Teknisi hanya melihat entri UPT-nya sendiri) |
+| PUT | `/api/sla-ola/logs/:id` | Login + Admin / Teknisi UPT (Teknisi hanya entri UPT-nya sendiri, selain itu 403) |
+| DELETE | `/api/sla-ola/logs/:id` | Login + Admin / Teknisi UPT (Teknisi hanya entri UPT-nya sendiri, selain itu 403) |
 
 * **Ringkasan bulanan** (`GET /api/sla-ola/summary`, sumber halaman SLA & OLA): nilai per alat per bulan = **rata-rata isian harian** dari tabel `sla_ola_logs`, dikelompokkan berdasarkan `reportDate` (satu nilai per tanggal; bila diisi lebih dari sekali pada tanggal yang sama, isian terakhir yang dipakai). Semua log diperlakukan sama — tidak ada prioritas input admin. Bulan tanpa log tidak muncul di respons. Bentuk: `{ "success": true, "tahun": 2026, "data": { "<deviceId>": { "1": { "sla": 100, "ola": 92.5, "jumlahLog": 24 } } } }` (`jumlahLog` = jumlah hari yang punya isian).
 * **Isian harian** (`/daily`): `{ data: { "<deviceId>": { "<tanggal 1-31>": { "sla": true, "ola": 100 } } } }`. **Rentang tanggal** (`/range`, sumber Laporan Mingguan): rata-rata isian harian per alat pada rentang (maks. 366 hari). **Kendala** (`/kendala`): keterangan kendala terbaru per alat pada satu bulan.

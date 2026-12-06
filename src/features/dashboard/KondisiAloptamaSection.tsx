@@ -163,27 +163,27 @@ export const KondisiAloptamaSection: React.FC<KondisiAloptamaSectionProps> = ({ 
               ? Array.from({ length: 5 }).map((_, i) => (
                   <div
                     key={i}
-                    className="snap-start shrink-0 w-[70%] sm:w-[calc((100%-5rem)/5)] h-[170px] rounded-2xl border border-slate-200 bg-slate-100 animate-pulse"
+                    className="snap-start shrink-0 w-[70%] sm:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-5rem)/5)] h-[170px] rounded-2xl border border-slate-200 bg-slate-100 animate-pulse"
                   />
                 ))
               : cards.map((c) => (
                   <div
                     key={c.key}
-                    className="snap-start shrink-0 w-[70%] sm:w-[calc((100%-5rem)/5)] rounded-2xl border border-slate-200 bg-gradient-to-b from-indigo-50/70 via-white to-white shadow-sm px-4 py-5 sm:py-6 flex flex-col items-center text-center"
+                    className="snap-start shrink-0 w-[70%] sm:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-5rem)/5)] rounded-2xl border border-slate-200 bg-gradient-to-b from-indigo-50/70 via-white to-white shadow-sm px-3 xl:px-4 py-5 sm:py-6 flex flex-col items-center text-center"
                   >
                     <h3 className="font-heading text-sm sm:text-base font-bold text-black leading-snug min-h-[2.5rem] flex items-center">
                       {c.name}
                     </h3>
 
-                    <div className="mt-4 w-full grid grid-cols-2 gap-2">
-                      <div>
-                        <div className="font-heading text-xl sm:text-2xl font-semibold text-black">
+                    <div className="mt-4 w-full grid grid-cols-2 gap-1 xl:gap-2">
+                      <div className="min-w-0">
+                        <div className="font-heading text-xl sm:text-2xl lg:text-lg xl:text-xl 2xl:text-2xl font-semibold text-black whitespace-nowrap tabular-nums">
                           {fmt(c.sla)}
                         </div>
                         <div className="mt-1 text-[10px] sm:text-xs font-bold text-slate-500 tracking-wide">SLA</div>
                       </div>
-                      <div className="border-l border-slate-200">
-                        <div className="font-heading text-xl sm:text-2xl font-semibold text-black">
+                      <div className="min-w-0 border-l border-slate-200">
+                        <div className="font-heading text-xl sm:text-2xl lg:text-lg xl:text-xl 2xl:text-2xl font-semibold text-black whitespace-nowrap tabular-nums">
                           {fmt(c.ola)}
                         </div>
                         <div className="mt-1 text-[10px] sm:text-xs font-bold text-slate-500 tracking-wide">OLA</div>

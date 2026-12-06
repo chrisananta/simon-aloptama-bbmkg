@@ -18,7 +18,7 @@ const MESSAGES: Record<Exclude<ConnectionStatus, 'online'>, { title: string; bod
   },
   'server-down': {
     title: 'Koneksi ke server terputus',
-    body: 'SIMON sedang mencoba menyambung kembali. Periksa jaringan Anda jika masalah berlanjut.',
+    body: 'SIMON sedang mencoba menyambung kembali.',
   },
 };
 
@@ -40,8 +40,8 @@ export const ConnectionBanner: React.FC<ConnectionBannerProps> = ({
         aria-live="polite"
         className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg animate-fade-in ${
           status === 'online'
-            ? 'border-emerald-200 bg-emerald-50'
-            : 'border-amber-200 bg-[#FEF4E3]'
+            ? 'bg-emerald-50'
+            : 'bg-[#FEF4E3]'
         }`}
       >
         {status === 'online' ? (

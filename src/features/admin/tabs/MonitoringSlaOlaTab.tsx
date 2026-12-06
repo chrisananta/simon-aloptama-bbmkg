@@ -19,6 +19,8 @@ interface MonitoringSlaOlaTabProps {
   dynamicYears: string[];
   handleOpenEditLog: (log: SlaOlaLogRow) => void;
   setDeleteConfirmLog: (log: SlaOlaLogRow | null) => void;
+  // Default true. Set false bila suatu role boleh mengoreksi tapi tidak boleh menghapus entri.
+  canDelete?: boolean;
 }
 
 export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
@@ -33,6 +35,7 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
   dynamicYears,
   handleOpenEditLog,
   setDeleteConfirmLog,
+  canDelete = true,
 }) => {
   return (
     <div className="space-y-4">
@@ -42,7 +45,7 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari ID Alat atau Nama Peralatan..."
+              placeholder="Cari kode, jenis, atau nama alat..."
               value={monitoringSearch}
               onChange={(e) => setMonitoringSearch(e.target.value)}
               className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30"
@@ -78,11 +81,11 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3 text-left font-bold text-slate-500 uppercase text-[10px]">Tanggal Dilaporkan</th>
-                <th className="px-4 py-3 text-left font-bold text-slate-500 uppercase text-[10px]">Kode Alat</th>
+                <th className="px-4 py-3 text-left font-bold text-slate-500 uppercase text-[10px]">Jenis Alat</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-500 uppercase text-[10px]">Nama Alat</th>
                 <th className="px-4 py-3 text-center font-bold text-slate-500 uppercase text-[10px]">SLA</th>
                 <th className="px-4 py-3 text-center font-bold text-slate-500 uppercase text-[10px]">OLA</th>
-                <th className="px-4 py-3 text-right font-bold text-slate-500 uppercase text-[10px]">Aksi</th>
+                <th className="px-4 py-3 text-center font-bold text-slate-500 uppercase text-[10px]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -112,10 +115,10 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
                     <tr key={log.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-slate-800 font-bold">{formattedDate}</span>
+                          <span className="text-slate-800 font-semibold">{formattedDate}</span>
                           {log.isLate && (
                             <span
-                              title="Diisi susulan (bukan pada hari kondisi terjadi)"
+                              title="Diisi susulan"
                               className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-700"
                             >
                               Susulan
@@ -123,7 +126,7 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-bold text-[#0052CC] whitespace-nowrap">{log.kodeAlat}</td>
+                      <td className="px-4 py-3 text-slate-800 font-semibold whitespace-nowrap" title={log.kodeAlat}>{log.category}</td>
                       <td className="px-4 py-3 text-slate-800 font-semibold">{log.namaAlat}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -141,7 +144,7 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => handleOpenEditLog(log)}
                             title="Koreksi nilai SLA/OLA"
@@ -149,13 +152,15 @@ export const MonitoringSlaOlaTab: React.FC<MonitoringSlaOlaTabProps> = ({
                           >
                             <Edit2 size={14} />
                           </button>
-                          <button
-                            onClick={() => setDeleteConfirmLog(log)}
-                            title="Hapus entri (salah input)"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          {canDelete && (
+                            <button
+                              onClick={() => setDeleteConfirmLog(log)}
+                              title="Hapus entri"
+                              className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

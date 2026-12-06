@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { slaOlaController } from '../controllers/slaOlaController.js';
-import { verifyToken, requireAdmin } from '../middleware/authMiddleware.js';
+import { verifyToken, requireAdmin, requireAdminOrTeknisi } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
@@ -19,9 +19,10 @@ router.get('/sla-ola/range', verifyToken, slaOlaController.getRangeSummary);
 // Keterangan kendala terbaru per alat pada satu bulan (semua role terautentikasi).
 router.get('/sla-ola/kendala', verifyToken, slaOlaController.getKendalaSummary);
 
-// Tabel monitoring pengisian SLA/OLA (lihat/edit/hapus per entri) — khusus Admin
-router.get('/sla-ola/logs', verifyToken, requireAdmin, slaOlaController.getSlaOlaLogs);
-router.put('/sla-ola/logs/:id', verifyToken, requireAdmin, slaOlaController.updateSlaOlaLog);
-router.delete('/sla-ola/logs/:id', verifyToken, requireAdmin, slaOlaController.deleteSlaOlaLog);
+// Tabel monitoring/master SLA-OLA per entri:
+//  - lihat, edit & hapus : Admin + Teknisi UPT (Teknisi dibatasi ke entri UPT-nya sendiri di controller)
+router.get('/sla-ola/logs', verifyToken, requireAdminOrTeknisi, slaOlaController.getSlaOlaLogs);
+router.put('/sla-ola/logs/:id', verifyToken, requireAdminOrTeknisi, slaOlaController.updateSlaOlaLog);
+router.delete('/sla-ola/logs/:id', verifyToken, requireAdminOrTeknisi, slaOlaController.deleteSlaOlaLog);
 
 export default router;
