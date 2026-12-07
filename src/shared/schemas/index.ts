@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import { getYesterdayIsoWIT, getIsoDaysAgoWIT } from '../utils/dateUtils';
-
-// Batas maksimal mundur untuk pengisian SLA/OLA susulan (harus sinkron
-// dengan MAX_BACKDATE_DAYS di simon-backend/src/controllers/slaOlaController.ts).
-export const SLA_OLA_MAX_BACKDATE_DAYS = 20;
+import { getYesterdayIsoWIT } from '../utils/dateUtils';
 
 export const slaOlaSchema = z.object({
   uptStation: z.string().min(1, 'Stasiun UPT wajib dipilih'),
@@ -25,17 +21,10 @@ export const slaOlaSchema = z.object({
 
   // Pengisian hari ini adalah untuk kondisi kemarin: hari ini sendiri belum selesai.
   const maxIso = getYesterdayIsoWIT();
-  const minIso = getIsoDaysAgoWIT(SLA_OLA_MAX_BACKDATE_DAYS);
   if (data.tanggal > maxIso) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: 'Tanggal laporan maksimal kemarin. Kondisi hari ini diisi besok.',
-      path: ['tanggal'],
-    });
-  } else if (data.tanggal < minIso) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: `Tanggal laporan hanya boleh mundur maksimal ${SLA_OLA_MAX_BACKDATE_DAYS} hari.`,
       path: ['tanggal'],
     });
   }

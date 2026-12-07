@@ -9,13 +9,9 @@ import {
   getTodayDateOnlyWIT,
   getYesterdayDateOnlyWIT,
   isDeviceActiveInMonth,
-  diffDaysDateOnly,
 } from '../utils/dateUtils.js';
 import { isSameUptStation, getUptAliases } from '../utils/uptMatch.js';
 import { resolveMonthlyScores } from '../utils/slaOlaMonthly.js';
-
-// Batas maksimal mundur untuk pengisian SLA/OLA susulan (hari).
-const MAX_BACKDATE_DAYS = 20;
 
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -73,13 +69,6 @@ export const slaOlaController = {
 
       if (reportDateStr > yesterdayStr) {
         return res.status(400).json({ success: false, message: 'Tanggal laporan maksimal kemarin. Kondisi hari ini diisi besok.' });
-      }
-      const daysBack = diffDaysDateOnly(todayStr, reportDateStr);
-      if (daysBack > MAX_BACKDATE_DAYS) {
-        return res.status(400).json({
-          success: false,
-          message: `Tanggal laporan hanya boleh mundur maksimal ${MAX_BACKDATE_DAYS} hari dari hari ini.`,
-        });
       }
 
       const reportDateObj = parseDateOnly(reportDateStr);

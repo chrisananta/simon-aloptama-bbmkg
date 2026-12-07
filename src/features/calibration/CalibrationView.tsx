@@ -274,7 +274,7 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center flex-wrap gap-2">
+        <div className="p-4 bg-white border-b border-slate-200 flex justify-between items-center flex-wrap gap-2">
           <span className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
             {activeTab === 'latest' ? 'HASIL MONITORING STATUS AKTIF' : 'RIWAYAT PENGISIAN KALIBRASI'} 
             ({filteredRecords.length} DATA)

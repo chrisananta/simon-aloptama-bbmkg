@@ -89,13 +89,14 @@ export const GensetView: React.FC = () => {
                 <th className="p-4">Tanggal &amp; Jam</th>
                 <th className="p-4 text-center">Gedung</th>
                 <th className="p-4 text-center">Nama Petugas</th>
+                <th className="p-4 text-center min-w-[220px]">Temuan Pengamatan</th>
                 <th className="p-4 text-center">Kesimpulan Kondisi</th>
                 <th className="p-4 text-center w-24">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredRecords.length === 0 ? (
-                <tr><td colSpan={5} className="p-8 text-center text-slate-400">Tidak ada riwayat.</td></tr>
+                <tr><td colSpan={6} className="p-8 text-center text-slate-400">Tidak ada riwayat.</td></tr>
               ) : (
                 filteredRecords.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50 transition-colors">
@@ -105,6 +106,9 @@ export const GensetView: React.FC = () => {
                     </td>
                     <td className="p-4 text-slate-700 font-semibold">{r.gedung || 'Operasional'}</td>
                     <td className="p-4 text-slate-700">{r.petugas}</td>
+                    <td className="p-4 text-slate-600 whitespace-pre-line wrap-break-word">
+                      {r.catatan?.trim() ? r.catatan : <span className="text-slate-300">-</span>}
+                    </td>
                     <td className="p-4 text-center">
                       <span className={`px-3 py-1 rounded-full font-bold text-[10px] ${r.kesimpulan === 'BAIK' ? 'bg-emerald-100 text-emerald-800' : r.kesimpulan.includes('RUSAK') ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
                         {r.kesimpulan}

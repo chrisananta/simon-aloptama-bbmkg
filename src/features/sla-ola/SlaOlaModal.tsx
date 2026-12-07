@@ -3,8 +3,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiClient } from "../../shared/api";
 import { useAuth } from "../auth/AuthContext";
-import { slaOlaSchema, SLA_OLA_MAX_BACKDATE_DAYS } from "../../shared/schemas";
-import { getYesterdayIsoWIT, getIsoDaysAgoWIT, formatDateIndo } from "../../shared/utils/dateUtils";
+import { slaOlaSchema } from "../../shared/schemas";
+import { getYesterdayIsoWIT, formatDateIndo } from "../../shared/utils/dateUtils";
 import { SlaOlaModalProps } from "./SlaOlaTypes";
 import { OlaCalculator } from "./OlaCalculator";
 import { isSameUpt } from "../../shared/utils/uptMatch";
@@ -297,10 +297,6 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
 
   // Tanggal default & maksimal = KEMARIN (pengisian hari ini untuk kondisi kemarin).
   const todayIsoWIT = useMemo(() => getYesterdayIsoWIT(), []);
-  const minBackdateIsoWIT = useMemo(
-    () => getIsoDaysAgoWIT(SLA_OLA_MAX_BACKDATE_DAYS),
-    []
-  );
   const isLateEntry = !!watchTanggal && watchTanggal !== todayIsoWIT;
 
   // Reset ke tanggal kemarin setiap kali modal dibuka
@@ -557,7 +553,6 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
                 type="date"
                 {...register("tanggal")}
                 disabled={isSubmitting}
-                min={minBackdateIsoWIT}
                 max={todayIsoWIT}
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC] focus:bg-white disabled:opacity-50"
               />
@@ -571,7 +566,7 @@ export const SlaOlaModal: React.FC<SlaOlaModalProps> = ({
                 </span>
               ) : (
                 <span className="text-[10px] text-slate-400 block">
-                  Bisa diisi mundur maks. {SLA_OLA_MAX_BACKDATE_DAYS} hari jika ada data harian yang terlewat.
+                  Bisa diisi mundur jika ada data harian yang terlewat.
                 </span>
               )}
             </div>

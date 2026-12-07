@@ -40,8 +40,8 @@ export const ConnectionBanner: React.FC<ConnectionBannerProps> = ({
         aria-live="polite"
         className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg animate-fade-in ${
           status === 'online'
-            ? 'bg-emerald-50'
-            : 'bg-[#FEF4E3]'
+            ? 'bg-emerald-50 border-emerald-200'
+            : 'bg-[#FEF4E3] border-amber-200'
         }`}
       >
         {status === 'online' ? (
