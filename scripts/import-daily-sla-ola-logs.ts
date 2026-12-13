@@ -25,6 +25,7 @@ const FILES: { filename: string; category: string | 'PER_ROW' }[] = [
   { filename: 'sla-ola-LIGHTNING_DETECTOR.csv', category: 'Lightning Detector' },
   { filename: 'sla-ola-RADAR.csv', category: 'Radar Cuaca' },
   { filename: 'sla-ola-SEISMO.csv', category: 'Seismometer' },
+  { filename: 'sla-ola-SEISMO-SORONG-NOVEMBER.csv', category: 'Seismometer' },
   { filename: 'sla-ola-SIRENE.csv', category: 'Sirine' },
   { filename: 'sla-ola-WRS_NG.csv', category: 'WRS NG' },
   { filename: 'sla-ola-AWOS_KAT_II_III.csv', category: 'PER_ROW' },
