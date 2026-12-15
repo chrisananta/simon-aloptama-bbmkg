@@ -9,6 +9,7 @@ export const MENU_PATHS: Record<ActiveNavMenu, string> = {
   'audit-log': '/audit-log',
   genset: '/genset',
   perbaikan: '/perbaikan',
+  laboratorium: '/laboratorium',
   panduan: '/panduan',
 };
 

@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   LogOut,
   Zap,
-  Wrench
+  Wrench,
+  FlaskConical
 } from 'lucide-react';
 import { ActiveNavMenu, AloptamaDevice } from '../shared/types';
 import { useAuth } from '../features/auth/AuthContext';
@@ -103,6 +104,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'perbaikan' as ActiveNavMenu,
       label: 'Perbaikan & Instalasi',
       icon: Wrench,
+    },
+    {
+      id: 'laboratorium' as ActiveNavMenu,
+      label: 'Laboratorium',
+      icon: FlaskConical,
     },
     {
       id: 'sertifikat' as ActiveNavMenu,

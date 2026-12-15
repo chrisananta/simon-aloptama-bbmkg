@@ -32,6 +32,7 @@ const AdminMasterView = lazy(() => import('../features/admin/AdminMasterView').t
 const AuditLogView = lazy(() => import('../features/audit-log/AuditLogView').then((m) => ({ default: m.AuditLogView })));
 const GensetPage = lazy(() => import('../features/genset/GensetPage').then((m) => ({ default: m.GensetPage })));
 const PerbaikanView = lazy(() => import('../features/perbaikan/PerbaikanView').then((m) => ({ default: m.PerbaikanView })));
+const LaboratoriumView = lazy(() => import('../features/laboratorium/LaboratoriumView').then((m) => ({ default: m.LaboratoriumView })));
 const PanduanView = lazy(() => import('../features/panduan/PanduanView').then((m) => ({ default: m.PanduanView })));
 const SlaOlaInputModal = lazy(() => import('../features/sla-ola/SlaOlaInputModal').then((m) => ({ default: m.SlaOlaInputModal })));
 const CalibrationInputModal = lazy(() => import('../features/calibration/CalibrationInputModal').then((m) => ({ default: m.CalibrationInputModal })));
@@ -354,6 +355,8 @@ function AppContent() {
             {activeMenu === 'perbaikan' && permissions.canManagePerbaikan && (
               <PerbaikanView />
             )}
+
+            {activeMenu === 'laboratorium' && <LaboratoriumView />}
             </Suspense>
           </div>
 
