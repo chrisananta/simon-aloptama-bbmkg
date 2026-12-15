@@ -65,12 +65,12 @@ if (isProduction && CORS_ORIGINS.length === 0) {
  *   SAMA (satu proses Express yang sama menyajikan API sekaligus aset SPA -
  *   lihat server.ts), jadi ini bukan skenario lintas-situs (cross-site) yang
  *   butuh 'none'. 'lax' juga membantu mitigasi CSRF untuk cookie ini.
- * - maxAge: samakan dengan masa berlaku JWT (24 jam, lihat userController.ts).
+ * - maxAge: samakan dengan masa berlaku JWT (3 jam, lihat userController.ts).
  */
 export const JWT_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: isProduction,
   sameSite: 'lax' as const,
   path: '/',
-  maxAge: 24 * 60 * 60 * 1000, // 24 jam, harus sinkron dengan expiresIn jwt.sign
+  maxAge: 3 * 60 * 60 * 1000, // 3 jam, harus sinkron dengan expiresIn jwt.sign
 };

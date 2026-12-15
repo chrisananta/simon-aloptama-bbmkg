@@ -203,6 +203,26 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
     return `${parseInt(parts[2], 10)} ${months[monthIndex] || ''} ${parts[0]}`;
   };
 
+  // Rentang tanggal ringkas: "24 - 27 Agustus 2026" (bulan & tahun sama),
+  // "28 Agustus - 2 September 2026" (tahun sama), atau lengkap jika beda tahun.
+  const formatDateRangeIndo = (start?: string | null, end?: string | null) => {
+    if (!start || !end) return formatDateIndo(end || start);
+    const a = start.split('-');
+    const b = end.split('-');
+    if (a.length !== 3 || b.length !== 3) return `${formatDateIndo(start)} - ${formatDateIndo(end)}`;
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const dayA = parseInt(a[2], 10);
+    const dayB = parseInt(b[2], 10);
+    const monA = months[parseInt(a[1], 10) - 1] || '';
+    const monB = months[parseInt(b[1], 10) - 1] || '';
+    if (a[0] !== b[0]) return `${formatDateIndo(start)} - ${formatDateIndo(end)}`;
+    if (a[1] !== b[1]) return `${dayA} ${monA} - ${dayB} ${monB} ${b[0]}`;
+    return `${dayA} - ${dayB} ${monB} ${b[0]}`;
+  };
+
   const renderStatusBadge = (status: CalibrationStatus) => {
     switch (status) {
       case 'VALID':
@@ -410,13 +430,13 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs text-slate-700">
-            <thead className="bg-slate-100/80 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
+            <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wide border-y border-slate-200">
               <tr>
-                <th className="p-3.5">Peralatan</th>
-                <th className="p-3.5">Stasiun / UPT</th>
-                <th className="p-3.5">Pelaksanaan Kalibrasi</th>
-                <th className="p-3.5 text-center">Status Kalibrasi</th>
-                <th className="p-3.5">Tim Kalibrasi</th>
+                <th className="px-4 py-3 w-[24%] whitespace-nowrap text-left">Peralatan</th>
+                <th className="px-4 py-3 w-[24%] whitespace-nowrap text-left">Stasiun / UPT</th>
+                <th className="px-4 py-3 w-[17%] whitespace-nowrap text-center">Pelaksanaan Kalibrasi</th>
+                <th className="px-4 py-3 w-[15%] whitespace-nowrap text-center">Status Kalibrasi</th>
+                <th className="px-4 py-3 w-[20%] whitespace-nowrap text-center">Tim Kalibrasi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -448,31 +468,31 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
               ) : (
                 filteredRecords.map((rec) => (
                   <tr key={rec.id} className="hover:bg-blue-50/40 transition-colors">
-                    <td className="p-3.5">
+                    <td className="px-4 py-3 align-middle text-left">
                       <div className="font-bold text-slate-900 text-xs">{rec.deviceName}</div>
                     </td>
-                    <td className="p-3.5 font-medium text-slate-800">
+                    <td className="px-4 py-3 align-middle text-left font-medium text-slate-800">
                       {stationMap.get(rec.uptStation) || rec.uptStation}
                     </td>
-                    <td className="p-3.5 font-medium text-slate-700">
+                    <td className="px-4 py-3 align-middle text-center font-medium text-slate-700 whitespace-nowrap">
                       {rec.startDate && rec.endDate && rec.startDate !== rec.endDate ? (
-                        <>
-                          {formatDateIndo(rec.startDate)} – {formatDateIndo(rec.endDate)}
-                        </>
+                        formatDateRangeIndo(rec.startDate, rec.endDate)
                       ) : (
                         formatDateIndo(rec.endDate || rec.lastCalibrated)
                       )}
-                      {rec.calibrationValidUntil && (
-                        <span className="block text-[10px] text-slate-400 font-normal mt-0.5">
-                          s/d {formatDateIndo(rec.calibrationValidUntil)}
-                        </span>
-                      )}
                     </td>
-                    <td className="p-3.5 text-center">
-                      {renderStatusBadge(rec.calibrationStatus)}
+                    <td className="px-4 py-3 align-middle text-center">
+                      <div className="flex flex-col items-center">
+                        {renderStatusBadge(rec.calibrationStatus)}
+                        {rec.calibrationValidUntil && (
+                          <span className="block text-[10px] text-slate-400 font-normal mt-1 whitespace-nowrap">
+                            s/d {formatDateIndo(rec.calibrationValidUntil)}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td className="p-3.5 text-slate-700 font-medium">
-                      <div className="flex items-center gap-1.5">
+                    <td className="px-4 py-3 align-middle text-center text-slate-700 font-medium">
+                      <div className="flex items-center justify-center gap-1.5">
                         <span className="truncate max-w-[220px] font-semibold">{rec.calibrationAgency}</span>
                       </div>
                     </td>

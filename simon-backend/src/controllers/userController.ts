@@ -163,7 +163,7 @@ export const userController = {
       const token = jwt.sign(
         { id: user.id, username: user.username, role: user.role, name: user.name, uptStation: user.uptStation },
         JWT_SECRET,
-        { expiresIn: '24h' }
+        { expiresIn: '3h' }
       );
       const decodedForExpiry = jwt.decode(token) as { exp?: number } | null;
       const expiresAt = decodedForExpiry?.exp ? decodedForExpiry.exp * 1000 : Date.now() + JWT_COOKIE_OPTIONS.maxAge;
