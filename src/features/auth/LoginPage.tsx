@@ -187,10 +187,10 @@ export const LoginPage: React.FC = () => {
 
       {/* Footer BMKG Style */}
       <footer className="max-w-5xl w-full mx-auto text-center py-1.5 sm:py-4 text-[10px] sm:text-xs text-slate-500 font-medium border-t border-slate-200/80 leading-snug shrink-0">
-        <span className="sm:hidden">&copy; 2026 BBMKG Wilayah V Papua</span>
+        <span className="sm:hidden">&copy; 2026 BBMKG Wilayah V Jayapura</span>
         <span className="hidden sm:inline">
           &copy; 2026 Balai Besar Meteorologi Klimatologi dan Geofisika Wilayah
-          V Papua
+          V Jayapura
         </span>
       </footer>
     </div>

@@ -113,13 +113,19 @@ export const MasterAkunTab: React.FC<MasterAkunTabProps> = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[860px] table-fixed text-left border-collapse">
+                <colgroup>
+                  <col className="w-[32%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[22%]" />
+                  <col className="w-[10%]" />
+                </colgroup>
                 <thead>
                   <tr className="bg-slate-50 text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
                     <th className="p-3.5 pl-4">Pengguna</th>
                     <th className="p-3.5">Username</th>
                     <th className="p-3.5 text-center">Peran</th>
-                    <th className="p-3.5">Jabatan</th>
                     <th className="p-3.5">Stasiun UPT</th>
                     <th className="p-3.5 pr-4 text-center">Aksi</th>
                   </tr>
@@ -127,24 +133,24 @@ export const MasterAkunTab: React.FC<MasterAkunTabProps> = ({
                 <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-slate-400">
+                      <td colSpan={5} className="p-8 text-center text-slate-400">
                         Tidak ada akun pengguna yang memenuhi kriteria pencarian.
                       </td>
                     </tr>
                   ) : (
                     filteredUsers.map((u) => (
                       <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="p-3.5 pl-4 whitespace-nowrap">
-                          <div className="flex items-center gap-3">
+                        <td className="p-3.5 pl-4">
+                          <div className="flex items-center gap-3 min-w-0">
                             {u.avatarUrl ? (
-                              <img src={u.avatarUrl} alt={u.name} className="w-8 h-8 rounded-full object-cover border border-slate-200" />
+                              <img src={u.avatarUrl} alt={u.name} className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0" />
                             ) : (
-                              <div className="w-8 h-8 rounded-full bg-blue-100 text-[#0052CC] flex items-center justify-center font-bold text-xs">
+                              <div className="w-8 h-8 rounded-full bg-blue-100 text-[#0052CC] flex items-center justify-center font-bold text-xs shrink-0">
                                 {u.name.charAt(0)}
                               </div>
                             )}
-                            <div>
-                              <div className="text-slate-800 font-semibold">{u.name}</div>
+                            <div className="min-w-0">
+                              <div className="text-slate-800 font-semibold truncate" title={u.name}>{u.name}</div>
                             </div>
                           </div>
                         </td>
@@ -156,11 +162,7 @@ export const MasterAkunTab: React.FC<MasterAkunTabProps> = ({
                         <td className="p-3.5 text-center whitespace-nowrap">
                           {ROLE_BADGE[u.role]}
                         </td>
-                        <td className="p-3.5">
-                          <div className="text-slate-700 font-normal">{u.title}</div>
-                          {u.nip && <div className="text-[11px] text-slate-500 font-normal">NIP: {u.nip}</div>}
-                        </td>
-                        <td className="p-3.5 text-slate-700 font-normal">
+                        <td className="p-3.5 text-slate-700 font-normal truncate" title={resolveStationLabel(u.uptStation)}>
                           {resolveStationLabel(u.uptStation)}
                         </td>
                         <td className="p-3.5 pr-4 text-center whitespace-nowrap">

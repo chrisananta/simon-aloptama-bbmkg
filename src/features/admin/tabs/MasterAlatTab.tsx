@@ -203,14 +203,13 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
                     <th className="p-3.5">Stasiun UPT Pengelola</th>
                     <th className="p-3.5 text-center">PIC Kalibrasi</th>
                     <th className="p-3.5 text-center">Status Kalibrasi</th>
-                    <th className="p-3.5">Masa Berlaku</th>
                     <th className="p-3.5 pr-4 text-center">{canDelete ? 'Aksi Master' : 'Aksi'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                   {filteredDevices.length === 0 ? (
                     <tr>
-                      <td colSpan={showIdColumn ? 8 : 7} className="p-8 text-center text-slate-400">
+                      <td colSpan={showIdColumn ? 7 : 6} className="p-8 text-center text-slate-400">
                         Tidak ada peralatan yang cocok dengan kriteria pencarian.
                       </td>
                     </tr>
@@ -269,6 +268,7 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
                           )}
                         </td>
                         <td className="p-3.5 text-center whitespace-nowrap">
+                          <div className="flex flex-col items-center gap-1">
                           {dev.calibrationStatus === 'VALID' && (
                             <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-semibold text-[11px] rounded-full">
                               VALID
@@ -289,9 +289,12 @@ export const MasterAlatTab: React.FC<MasterAlatTabProps> = ({
                               KADALUWARSA
                             </span>
                           )}
-                        </td>
-                        <td className="p-3.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
-                          {dev.calibrationValidUntil ? `s/d ${dev.calibrationValidUntil}` : '-'}
+                          {dev.calibrationValidUntil && (
+                            <span className="font-mono text-[9px] leading-none text-slate-500">
+                              s/d {dev.calibrationValidUntil}
+                            </span>
+                          )}
+                          </div>
                         </td>
                         <td className="p-3.5 pr-4 text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-1.5">

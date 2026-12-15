@@ -415,7 +415,6 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
                 <th className="p-3.5">Peralatan</th>
                 <th className="p-3.5">Stasiun / UPT</th>
                 <th className="p-3.5">Pelaksanaan Kalibrasi</th>
-                <th className="p-3.5">Masa Berlaku</th>
                 <th className="p-3.5 text-center">Status Kalibrasi</th>
                 <th className="p-3.5">Tim Kalibrasi</th>
               </tr>
@@ -423,7 +422,7 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
             <tbody className="divide-y divide-slate-100">
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-10 text-slate-400">
+                  <td colSpan={5} className="text-center py-10 text-slate-400">
                     {activeTab === 'repository' && calibrationLogs.length === 0 ? (
                       <div className="space-y-2">
                         <p className="font-semibold text-slate-600">Belum ada catatan histori tambahan di Repository.</p>
@@ -458,15 +457,16 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({
                     <td className="p-3.5 font-medium text-slate-700">
                       {rec.startDate && rec.endDate && rec.startDate !== rec.endDate ? (
                         <>
-                          {formatDateIndo(rec.startDate)}
-                          <span className="block text-[10px] text-slate-400">s/d {formatDateIndo(rec.endDate)}</span>
+                          {formatDateIndo(rec.startDate)} – {formatDateIndo(rec.endDate)}
                         </>
                       ) : (
                         formatDateIndo(rec.endDate || rec.lastCalibrated)
                       )}
-                    </td>
-                    <td className="p-3.5 font-medium text-slate-700 whitespace-nowrap">
-                      {formatDateIndo(rec.calibrationValidUntil)}
+                      {rec.calibrationValidUntil && (
+                        <span className="block text-[10px] text-slate-400 font-normal mt-0.5">
+                          s/d {formatDateIndo(rec.calibrationValidUntil)}
+                        </span>
+                      )}
                     </td>
                     <td className="p-3.5 text-center">
                       {renderStatusBadge(rec.calibrationStatus)}
