@@ -43,7 +43,8 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
       style={{
         width: '210mm',
         minHeight: '297mm',
-        padding: '25.4mm',
+        // Kop diturunkan 5mm dan footer diturunkan 5mm dari margin 25,4mm.
+        padding: '30.4mm 25.4mm 20.4mm',
         boxSizing: 'border-box',
         fontFamily: 'Arial, Helvetica, sans-serif',
         fontSize: '11pt',
@@ -106,15 +107,15 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} style={{ pageBreakInside: 'avoid' }}>
-              <td style={{ ...cell, textAlign: 'center' }}>{filled.length ? i + 1 : ''}</td>
-              <td style={{ ...cell, textAlign: 'justify', overflowWrap: 'anywhere' }}>{formatTanggalKejadian(r.tanggal).replace(/\//g, '/\u200b')}</td>
-              <td style={{ ...cell, textAlign: 'justify', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+              <td style={{ ...cell, textAlign: 'left' }}>{filled.length ? i + 1 : ''}</td>
+              <td style={{ ...cell, textAlign: 'left', overflowWrap: 'anywhere' }}>{formatTanggalKejadian(r.tanggal).replace(/\//g, '/\u200b')}</td>
+              <td style={{ ...cell, textAlign: 'left', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
                 <Rich text={r.kejadian.trim()} />
               </td>
-              <td style={{ ...cell, textAlign: 'justify', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+              <td style={{ ...cell, textAlign: 'left', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
                 <Rich text={r.tindakan.trim()} />
               </td>
-              <td style={{ ...cell, textAlign: 'right', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+              <td style={{ ...cell, textAlign: 'left', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
                 <Rich text={r.keterangan.trim()} />
               </td>
             </tr>
@@ -124,15 +125,14 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
 
       <p style={{ margin: '6mm 0 8mm' }}>Mohon kiranya alat tersebut diadakan perbaikan.</p>
 
-      <div style={{ marginLeft: MM(6520), marginBottom: '2mm' }}>{lokasiTanggal || 'Lokasi, Tgl/Bln/Thn'}</div>
-
-      {/* Tanda tangan */}
+      {/* Tanda tangan: judul, ruang ttd, dan nama berada pada baris tabel yang sama agar kedua nama selalu sejajar. */}
       <table
         style={{
           width: '100%',
           borderCollapse: 'collapse',
           tableLayout: 'fixed',
           textAlign: 'center',
+          verticalAlign: 'top',
           pageBreakInside: 'avoid',
         }}
       >
@@ -143,20 +143,28 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
         </colgroup>
         <tbody>
           <tr>
-            <td style={{ verticalAlign: 'top', padding: 0 }}>
+            <td style={{ padding: 0 }} />
+            <td />
+            <td style={{ padding: '0 0 2mm' }}>{lokasiTanggal || 'Lokasi, Tgl/Bln/Thn'}</td>
+          </tr>
+          <tr style={{ verticalAlign: 'top' }}>
+            <td style={{ padding: 0 }}>
               <div>Mengetahui,</div>
               <div>Manajer Teknis,</div>
-              <div>&nbsp;</div>
-              <div>&nbsp;</div>
-              <div>({data.manajerTeknis.trim() || '.......................................'})</div>
             </td>
             <td />
-            <td style={{ verticalAlign: 'top', padding: 0 }}>
-              <div>Petugas Pengendali Peralatan,</div>
-              <div>&nbsp;</div>
-              <div>&nbsp;</div>
-              <div>({data.petugas.trim() || '.....................................'})</div>
+            <td style={{ padding: 0 }}>
+              <div>Petugas Pengendali</div>
+              <div>Peralatan,</div>
             </td>
+          </tr>
+          <tr>
+            <td colSpan={3} style={{ height: '18mm', padding: 0 }} />
+          </tr>
+          <tr style={{ verticalAlign: 'top' }}>
+            <td style={{ padding: 0 }}>({data.manajerTeknis.trim() || '.......................................'})</td>
+            <td />
+            <td style={{ padding: 0 }}>({data.petugas.trim() || '.....................................'})</td>
           </tr>
         </tbody>
       </table>

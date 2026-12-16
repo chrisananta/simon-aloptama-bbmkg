@@ -33,6 +33,7 @@ const flowSchema = z.object({
   bodyHtml: z.string().min(1).max(35 * MB),
   footerHtml: z.string().max(8 * MB).optional(),
   footerHeightMm: z.number().min(0).max(80).optional(),
+  footerOffsetMm: z.number().min(0).max(20).optional(),
 });
 
 /** Buang karakter yang tidak boleh ada di nama berkas, dan pastikan berakhiran .pdf. */

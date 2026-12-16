@@ -28,6 +28,8 @@ export interface PdfRenderInput {
   /** Footer (mis. TTE) yang diulang di bawah SETIAP halaman. */
   footerHtml?: string;
   footerHeightMm?: number;
+  /** Geser footer ke bawah (mm) dengan mengurangi margin bawah halaman. */
+  footerOffsetMm?: number;
 }
 
 /** Mode halaman tetap: tiap elemen = tepat satu halaman PDF (orientasi & margin boleh beda per halaman). */
@@ -214,11 +216,12 @@ function buildBaseCss(input: PdfRenderInput): string {
   // sehingga margin halaman pertama TIDAK boleh berbeda dari halaman lain (@page :first rusak untuk footer).
   // Solusinya: semua halaman bermargin atas 0 dan kiri/kanan 0 (jarak samping = padding isi); jarak atas tiap
   // halaman dibuat oleh spacer di <thead> tabel pembungkus (otomatis berulang di setiap halaman).
+  const bottom = num(m - (hasFooter ? Math.min(input.footerOffsetMm ?? 0, m) : 0));
   const pageRules = hasHeader
-    ? `@page { size: ${size}; margin: 0 0 ${m}mm 0; }
+    ? `@page { size: ${size}; margin: 0 0 ${bottom}mm 0; }
 .pdf-content { padding-left: ${m}mm; padding-right: ${m}mm; box-sizing: border-box; }
 .pdf-top-space { height: ${m}mm; }`
-    : `@page { size: ${size}; margin: ${m}mm; }`;
+    : `@page { size: ${size}; margin: ${m}mm ${m}mm ${bottom}mm ${m}mm; }`;
 
   return `
 ${pageRules}

@@ -94,8 +94,9 @@ export const PermohonanPerbaikanPage: React.FC<{ form: LaboratoriumForm; onBack:
           filename: `${baseName}.pdf`,
           orientation: 'portrait',
           marginMm: 25.4,
-          cloneCss: 'width:100%;max-width:none;min-height:0;padding:0;margin:0;border:none;box-shadow:none;',
+          cloneCss: 'width:100%;max-width:none;min-height:0;padding:5mm 0 0;margin:0;border:none;box-shadow:none;',
           footerSelector: '.pdf-footer',
+          footerOffsetMm: 5,
         });
       }
     } catch (err) {

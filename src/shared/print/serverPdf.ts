@@ -172,6 +172,7 @@ export async function downloadFlowViaServer(opts: FlowPdfOptions): Promise<void>
     bodyHtml: isBody ? clone.innerHTML : clone.outerHTML,
     footerHtml,
     footerHeightMm: footerHtml ? footerHeightMm : undefined,
+    footerOffsetMm: footerHtml ? opts.footerOffsetMm : undefined,
   };
 
   await postAndSave(payload, opts.filename);

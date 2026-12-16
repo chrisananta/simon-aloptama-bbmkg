@@ -106,6 +106,8 @@ export interface FlowPdfOptions {
   cloneCss?: string;
   /** Selector footer di dalam elemen; dipindah & diulang di bawah SETIAP halaman. */
   footerSelector?: string;
+  /** Geser footer ke bawah (mm), masuk ke area margin bawah. */
+  footerOffsetMm?: number;
   /** Selector kop di dalam elemen; dirender selebar kertas (full-bleed) di tepi atas HALAMAN PERTAMA saja. */
   headerSelector?: string;
   /** Selector elemen yang selalu memulai halaman baru (mis. ".page-break"). */
@@ -212,7 +214,8 @@ async function downloadFlowAsPdfLocal(opts: FlowPdfOptions): Promise<void> {
           .sort((a, b) => a - b)
       : [];
 
-    const footerReserveMm = footerImg ? footerHmm + 3 : 0;
+    const footerOffsetMm = footerImg ? opts.footerOffsetMm ?? 0 : 0;
+    const footerReserveMm = footerImg ? footerHmm + 3 - footerOffsetMm : 0;
     const capacityPx = Math.floor((contentH - footerReserveMm) * MM_TO_PX);
     const firstCapacityPx = Math.floor((pageH - firstTopMm - marginMm - footerReserveMm) * MM_TO_PX);
 
@@ -267,7 +270,7 @@ async function downloadFlowAsPdfLocal(opts: FlowPdfOptions): Promise<void> {
       if (i === 0 && headerImg) pdf.addImage(headerImg, 'PNG', 0, 0, pageW, headerHmm);
       pdf.addImage(part.toDataURL('image/jpeg', 0.95), 'JPEG', marginMm, i === 0 ? firstTopMm : marginMm, contentW, sh / k / MM_TO_PX);
       if (footerImg) {
-        pdf.addImage(footerImg, 'PNG', marginMm + (contentW - footerWmm) / 2, pageH - marginMm - footerHmm, footerWmm, footerHmm);
+        pdf.addImage(footerImg, 'PNG', marginMm + (contentW - footerWmm) / 2, pageH - marginMm - footerHmm + footerOffsetMm, footerWmm, footerHmm);
       }
     });
     pdf.save(safeFilename(opts.filename));
