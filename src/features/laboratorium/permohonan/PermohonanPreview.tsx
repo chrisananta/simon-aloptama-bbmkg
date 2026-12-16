@@ -164,7 +164,7 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
       <div style={{ flex: 1, minHeight: '10mm' }} />
 
       {/* Footer: gambar garis + keterangan TTE berada di belakang teks kode dan edisi, seperti di template. Pada PDF dipindah ke bawah setiap halaman. */}
-      <div className="pdf-footer" style={{ position: 'relative', width: '100%', height: '19mm', flexShrink: 0 }}>
+      <div className="pdf-footer" style={{ position: 'relative', width: '100%', height: '10mm', flexShrink: 0 }}>
         <img
           src={`${ASSET}/footer-tte.png`}
           alt=""
