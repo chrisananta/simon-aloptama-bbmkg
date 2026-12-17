@@ -12,6 +12,7 @@ import {
   RangeScoreMap,
 } from "../types";
 import { AuthUser } from "../../features/auth/authTypes";
+import type { LabEquipment, LabEquipmentInput, LabStatus } from "../../features/laboratorium/peralatan/types";
 import {
   fetchServerData,
   ServerFetchResult,
@@ -19,6 +20,28 @@ import {
 
 // Initial users list dikosongkan (sepenuhnya mengandalkan DB PostgreSQL)
 export const INITIAL_USERS: AuthUser[] = [];
+
+// Membaca respons API peralatan laboratorium; pesan asli dari server ditampilkan bila ada.
+async function readLabResult(res: Response, fallback: string): Promise<LabEquipment> {
+  if (!res.ok) {
+    let message = `${fallback} (HTTP ${res.status}).`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.message) message = errJson.message;
+      if (errJson?.errors && typeof errJson.errors === 'object') {
+        const details = Object.entries(errJson.errors as Record<string, string[]>)
+          .map(([field, msgs]) => `${field}: ${msgs.join(', ')}`)
+          .join('\n');
+        if (details) message += `\n\n${details}`;
+      }
+    } catch {
+      /* respons bukan JSON */
+    }
+    throw new Error(message);
+  }
+  const json = await res.json();
+  return json.data;
+}
 
 // In-Memory Live Cache connected directly to PostgreSQL Backend
 const memoryCache = {
@@ -913,6 +936,48 @@ export const apiClient = {
       if (!res.ok) throw new Error('Gagal menghapus data');
       return true;
     }
+  },
+
+  // ----------------------------------------------------
+  // Peralatan Laboratorium API
+  // ----------------------------------------------------
+
+  labEquipment: {
+    getAll: async (): Promise<LabEquipment[]> => {
+      const res = await authFetch('/api/lab-equipment');
+      if (!res.ok) throw new Error(`Gagal memuat peralatan laboratorium (HTTP ${res.status}).`);
+      const json = await res.json();
+      return json.data || [];
+    },
+    add: async (input: LabEquipmentInput): Promise<LabEquipment> => {
+      const res = await authFetch('/api/lab-equipment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      return readLabResult(res, 'Gagal menyimpan peralatan.');
+    },
+    update: async (id: string, input: LabEquipmentInput): Promise<LabEquipment> => {
+      const res = await authFetch(`/api/lab-equipment/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      return readLabResult(res, 'Gagal memperbarui peralatan.');
+    },
+    setStatus: async (id: string, status: LabStatus, catatan?: string): Promise<LabEquipment> => {
+      const res = await authFetch(`/api/lab-equipment/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, ...(catatan !== undefined ? { catatan } : {}) }),
+      });
+      return readLabResult(res, 'Gagal mengubah status peralatan.');
+    },
+    delete: async (id: string): Promise<boolean> => {
+      const res = await authFetch(`/api/lab-equipment/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Gagal menghapus peralatan.');
+      return true;
+    },
   },
 
   // ----------------------------------------------------

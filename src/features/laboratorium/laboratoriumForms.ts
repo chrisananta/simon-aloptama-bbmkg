@@ -25,7 +25,7 @@ export interface LaboratoriumForm {
   /** Berkas untuk halaman formulir (diisi saat formulir sudah siap). */
   document?: LaboratoriumFormDocument;
   /** Halaman isian khusus (formulir yang diisi admin lalu dicetak sebagai PDF/Word). */
-  page?: 'permohonan-perbaikan';
+  page?: 'permohonan-perbaikan' | 'daftar-klasifikasi';
 }
 
 export interface LaboratoriumFormDocument {
@@ -77,5 +77,5 @@ export const LABORATORIUM_FORMS: LaboratoriumForm[] = [
   { code: 'F/IKA.6.4.1/MET/01', title: 'Daftar Peralatan Pendukung', icon: ListChecks, group: 'IKA', ready: false },
   { code: 'F/IKA.6.4.1/MET/02', title: 'Laporan Kejadian, Perbaikan, dan Pemeliharaan Peralatan', icon: FileWarning, group: 'IKA', ready: false },
   { code: 'F/IKA.6.4.1/MET/03', title: 'Formulir Kondisi Media Kalibrasi', icon: Thermometer, group: 'IKA', ready: false },
-  { code: 'F/IKA.6.4.1/MET/04', title: 'Formulir Daftar Klasifikasi Peralatan Standar', icon: Layers, group: 'IKA', ready: false },
+  { code: 'F/IKA.6.4.1/MET/04', title: 'Formulir Daftar Klasifikasi Peralatan Standar', icon: Layers, group: 'IKA', ready: true, page: 'daftar-klasifikasi' },
 ];

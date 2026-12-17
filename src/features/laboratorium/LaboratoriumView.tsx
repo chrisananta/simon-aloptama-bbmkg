@@ -3,6 +3,9 @@ import { FlaskConical } from 'lucide-react';
 import { LABORATORIUM_FORMS, type LaboratoriumForm } from './laboratoriumForms';
 import { FormDocumentPage } from './FormDocumentPage';
 import { PermohonanPerbaikanPage } from './permohonan/PermohonanPerbaikanPage';
+import { DaftarPeralatanTab } from './peralatan/DaftarPeralatanTab';
+import { DaftarKlasifikasiPage } from './klasifikasi/DaftarKlasifikasiPage';
+import { useAuth } from '../auth/AuthContext';
 
 interface FormCardProps {
   form: LaboratoriumForm;
@@ -34,11 +37,17 @@ const FormCard: React.FC<FormCardProps> = ({ form, onOpen }) => {
 export const LaboratoriumView: React.FC = () => {
   // Halaman tiap formulir ditambahkan bertahap; yang belum siap tidak bisa dibuka.
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const [tab, setTab] = useState<'formulir' | 'peralatan'>('formulir');
+  const { user } = useAuth();
+  const canEditPeralatan = user?.role === 'ADMIN_INSKAL' || user?.role === 'SUPER_ADMIN';
   const handleOpen = (form: LaboratoriumForm) => setSelectedCode(form.code);
   const selectedForm = LABORATORIUM_FORMS.find((f) => f.code === selectedCode && (f.document || f.page));
 
   if (selectedForm?.page === 'permohonan-perbaikan') {
     return <PermohonanPerbaikanPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
+  }
+  if (selectedForm?.page === 'daftar-klasifikasi') {
+    return <DaftarKlasifikasiPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
   }
   if (selectedForm?.document) {
     return <FormDocumentPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
@@ -56,6 +65,24 @@ export const LaboratoriumView: React.FC = () => {
         <p className="text-xs text-slate-500 mt-1">Rekaman formulir petugas pengendali peralatan.</p>
       </div>
 
+      <div role="tablist" className="flex gap-2">
+        {([['formulir', 'Rekaman Formulir'], ['peralatan', 'Daftar Peralatan']] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${tab === key ? 'bg-[#0052CC] text-white border-[#0052CC]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#0052CC]'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'peralatan' ? (
+        <DaftarPeralatanTab canEdit={canEditPeralatan} />
+      ) : (
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-10">
         <h3 className="text-xl md:text-2xl font-bold text-slate-900 text-center mb-8 md:mb-10">
           Rekaman Formulir Petugas Pengendali Peralatan
@@ -74,6 +101,7 @@ export const LaboratoriumView: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 };

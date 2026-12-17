@@ -271,3 +271,44 @@ model PerbaikanInstalasi {
 
   @@map("perbaikan_instalasi")
 }
+
+// Peralatan standar Laboratorium (dipakai form F.6.4.x dan F/IKA.6.4.1/MET/04).
+// klasifikasi: PRIMER | KERJA | TRANSFER | CEK
+// status: BAIK | DALAM_PERBAIKAN | RUSAK
+// ruangLingkup: satu alat boleh punya beberapa (SUHU, KELEMBAPAN, TEKANAN, ANGIN)
+// Memakai String (bukan enum) agar migrasi tidak perlu ALTER TYPE.
+model LabEquipment {
+  id                String   @id @default(uuid())
+  klasifikasi       String
+  ruangLingkup      String[] @default([])
+  namaAlat          String
+  merk              String   @default("")
+  tipe              String   @default("")
+  nomorSeri         String   @default("")
+  tanggalKalibrasi  DateTime? @db.Date
+  intervalKalibrasi String   @default("1 Tahun")
+  status            String   @default("BAIK")
+  statusSejak       DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  catatan           String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  statusLogs        LabEquipmentStatusLog[]
+
+  @@index([klasifikasi])
+  @@index([status])
+  @@map("lab_equipment")
+}
+
+model LabEquipmentStatusLog {
+  id          String       @id @default(uuid())
+  equipmentId String
+  equipment   LabEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  status      String
+  tanggal     DateTime     @db.Date
+  catatan     String?
+  actor       String       @default("System")
+  createdAt   DateTime     @default(now())
+
+  @@index([equipmentId])
+  @@map("lab_equipment_status_log")
+}
