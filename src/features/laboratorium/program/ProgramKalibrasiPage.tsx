@@ -225,8 +225,7 @@ export const ProgramKalibrasiPage: React.FC<{ form: LaboratoriumForm; onBack: ()
 
       {rows.length > 0 && (
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <h3 className="text-sm font-bold text-slate-900 mb-1">Isian per alat</h3>
-          <p className="text-[11px] text-slate-500 mb-3">Rencana kalibrasi dihitung dari tanggal kalibrasi terakhir dan interval; ubah bila jadwalnya berbeda. "Tertelusur ke" diingat di browser ini.</p>
+          <h3 className="text-sm font-bold text-slate-900 mb-1">Informasi peralatan</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-slate-700">
               <thead>

@@ -199,7 +199,7 @@ export const PengecekanFungsiPage: React.FC<{ form: LaboratoriumForm; onBack: ()
           </div>
         </div>
         <div>
-          <span className={labelCls}>Klasifikasi (boleh lebih dari satu)</span>
+          <span className={labelCls}>Klasifikasi (bisa lebih dari satu)</span>
           <div className="flex flex-wrap gap-2">
             {KLASIFIKASI_OPTIONS.map((o) => (
               <button key={o.value} type="button" aria-pressed={data.klasifikasi.includes(o.value)} onClick={() => toggle(o.value)} className={chip(data.klasifikasi.includes(o.value))}>{o.label}</button>
@@ -222,8 +222,8 @@ export const PengecekanFungsiPage: React.FC<{ form: LaboratoriumForm; onBack: ()
       </section>
 
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2">
-        <h3 className="text-sm font-bold text-slate-900">Hasil per alat</h3>
-        <p className="text-[11px] text-slate-500">Buka alat, lalu centang hasilnya. Klik centang sekali lagi untuk mengosongkan.</p>
+        <h3 className="text-sm font-bold text-slate-900">Informasi peralatan</h3>
+        <p className="text-[11px] text-slate-500">Buka alat, lalu centang sesuai kondisi.</p>
         {alat.map((a) => {
           const h = hasilAlat(data, a);
           const bagian = [

@@ -95,16 +95,24 @@ export const DaftarKlasifikasiPage: React.FC<{ form: LaboratoriumForm; onBack: (
   const setScope = (scope: LabRuangLingkup) =>
     setData((prev) => ({ ...prev, ruangLingkup: scope, catatan: scope === 'ANGIN' ? CATATAN_ANGIN : '' }));
 
-  /** Memilih nama yang ada di Master Petugas mengisi NIP-nya otomatis. */
-  const setSigner = (key: SignerKey, patch: Partial<Met04Signer>) =>
+  const cariPetugas = (name: string) =>
+    petugas.find((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+  /** NIP tidak ditampilkan di form; diambil otomatis dari Master Petugas sesuai nama. */
+  const setSigner = (key: SignerKey, name: string) =>
+    setData((prev) => ({ ...prev, [key]: { name, nip: cariPetugas(name)?.nip || '' } }));
+
+  // NIP tersimpan di browser disamakan dengan Master Petugas terbaru.
+  useEffect(() => {
     setData((prev) => {
-      const next = { ...prev[key], ...patch };
-      if (patch.name !== undefined) {
-        const match = petugas.find((p) => p.name.trim().toLowerCase() === patch.name!.trim().toLowerCase());
-        if (match?.nip) next.nip = match.nip;
-      }
-      return { ...prev, [key]: next };
+      const next = { ...prev };
+      SIGNER_FIELDS.forEach(({ key }) => {
+        const match = cariPetugas(prev[key].name);
+        if (match) next[key] = { ...prev[key], nip: match.nip || '' };
+      });
+      return next;
     });
+  }, [petugas]);
 
   const rows = useMemo(() => buildMet04Rows(items, data.ruangLingkup, data.sertakanNonBaik), [items, data.ruangLingkup, data.sertakanNonBaik]);
   const alatCount = rows.filter((r) => !r.kosong).length;
@@ -261,24 +269,15 @@ export const DaftarKlasifikasiPage: React.FC<{ form: LaboratoriumForm; onBack: (
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {SIGNER_FIELDS.map(({ key, label }) => (
-            <div key={key} className="space-y-2">
-              <div>
-                <label className={labelCls} htmlFor={`met-${key}-nama`}>{label}</label>
-                <input
-                  id={`met-${key}-nama`}
-                  list="met-petugas-list"
-                  placeholder="Nama lengkap dan gelar"
-                  className={inputCls}
-                  value={data[key].name}
-                  onChange={(e) => setSigner(key, { name: e.target.value })}
-                />
-              </div>
+            <div key={key}>
+              <label className={labelCls} htmlFor={`met-${key}-nama`}>{label}</label>
               <input
-                aria-label={`NIP ${label}`}
-                placeholder="NIP"
+                id={`met-${key}-nama`}
+                list="met-petugas-list"
+                placeholder="Nama lengkap dan gelar"
                 className={inputCls}
-                value={data[key].nip}
-                onChange={(e) => setSigner(key, { nip: e.target.value })}
+                value={data[key].name}
+                onChange={(e) => setSigner(key, e.target.value)}
               />
             </div>
           ))}
