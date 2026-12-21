@@ -25,7 +25,7 @@ export interface LaboratoriumForm {
   /** Berkas untuk halaman formulir (diisi saat formulir sudah siap). */
   document?: LaboratoriumFormDocument;
   /** Halaman isian khusus (formulir yang diisi admin lalu dicetak sebagai PDF/Word). */
-  page?: 'permohonan-perbaikan' | 'daftar-klasifikasi';
+  page?: 'permohonan-perbaikan' | 'daftar-klasifikasi' | 'pengecekan-fungsi' | 'program-kalibrasi';
 }
 
 export interface LaboratoriumFormDocument {
@@ -45,8 +45,9 @@ export interface LaboratoriumFormDocument {
  */
 export const LABORATORIUM_FORMS: LaboratoriumForm[] = [
   { code: 'F.6.4.1', title: 'Formulir Daftar Riwayat Alat', icon: History, group: 'F', ready: false },
-  { code: 'F.6.4.2', title: 'Formulir Program Kalibrasi Peralatan Standar Primer', icon: CalendarCheck, group: 'F', ready: false },
-  { code: 'F.6.4.4', title: 'Formulir Pengecekan Fungsi dan Fisik Alat', icon: ClipboardCheck, group: 'F', ready: false },
+  { code: 'F.6.4.2', title: 'Formulir Program Kalibrasi Peralatan Standar Primer', icon: CalendarCheck, group: 'F', ready: true, page: 'program-kalibrasi' },
+  { code: 'F.6.4.3', title: 'Formulir Program Kalibrasi Peralatan Standar Kerja, Transfer, Cek dan Pendukung', icon: CalendarCheck, group: 'F', ready: true, page: 'program-kalibrasi' },
+  { code: 'F.6.4.4', title: 'Formulir Pengecekan Fungsi dan Fisik Alat', icon: ClipboardCheck, group: 'F', ready: true, page: 'pengecekan-fungsi' },
   { code: 'F.6.4.5', title: 'Formulir Permohonan Perbaikan Alat', icon: Wrench, group: 'F', ready: true, page: 'permohonan-perbaikan' },
   {
     code: 'F.6.4.6',

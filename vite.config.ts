@@ -19,6 +19,9 @@ function getGitCommitHash(): string {
 export default defineConfig({
   plugins: [react(), tailwindcss()],
 
+  // Template Word dibundel lewat import '...docx?inline'.
+  assetsInclude: ['**/*.docx'],
+
   // Konstanta global yang di-inject saat build/dev, dipakai di footer Sidebar
   // supaya nomor versi & tanggal build tidak perlu diedit manual tiap rilis.
   // PENTING: setiap kali blok "define" ini diubah, dev server (npm run dev)

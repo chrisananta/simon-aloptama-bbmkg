@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, FileDown, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
 import type { LaboratoriumForm } from '../laboratoriumForms';
 import { petugasService } from '../../../shared/services/petugasService';
-import { downloadFlowAsPdf } from '../../../shared/print/downloadPagesAsPdf';
+import { arsipApi, tahunDari } from '../riwayat/arsipApi';
+import { TombolRiwayat } from '../riwayat/TombolRiwayat';
+import { downloadFlowAsPdf, type FlowPdfOptions } from '../../../shared/print/downloadPagesAsPdf';
 import { PermohonanPreview } from './PermohonanPreview';
 import { buildPermohonanDocx } from './buildPermohonanDocx';
 import { emptyRow, filledRows, type KejadianRow, type PermohonanPerbaikanData } from './types';
@@ -38,7 +40,8 @@ export const PermohonanPerbaikanPage: React.FC<{ form: LaboratoriumForm; onBack:
     manajerTeknis: '',
     petugas: '',
   });
-  const [busy, setBusy] = useState<'pdf' | 'docx' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | 'docx' | 'riwayat' | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -68,36 +71,48 @@ export const PermohonanPerbaikanPage: React.FC<{ form: LaboratoriumForm; onBack:
 
   const baseName = `F.6.4.5 Permohonan Perbaikan ${safeName(data.namaAlat) || 'Alat'}`;
 
-  const run = async (kind: 'pdf' | 'docx') => {
+  const buatDocx = async (): Promise<Uint8Array> => {
+    const res = await fetch(TEMPLATE_URL);
+    if (!res.ok) throw new Error('Template Word tidak ditemukan.');
+    return buildPermohonanDocx(new Uint8Array(await res.arrayBuffer()), data);
+  };
+
+  const opsiPdf = (): FlowPdfOptions => {
+    const element = previewRef.current;
+    if (!element) throw new Error('Pratinjau belum siap.');
+    return {
+      element,
+      filename: `${baseName}.pdf`,
+      orientation: 'portrait',
+      marginMm: 20,
+      cloneCss: 'width:100%;max-width:none;min-height:0;padding:0;margin:0;border:none;box-shadow:none;',
+      footerSelector: '.pdf-footer',
+      repeatHeaderSelector: '.pdf-kop',
+    };
+  };
+
+  const run = async (kind: 'pdf' | 'docx' | 'riwayat') => {
     if (missing.length) {
       setError(`Lengkapi dulu: ${missing.join(', ')}.`);
       return;
     }
     setError(null);
+    setInfo(null);
     setBusy(kind);
     try {
       if (kind === 'docx') {
-        const res = await fetch(TEMPLATE_URL);
-        if (!res.ok) throw new Error('Template Word tidak ditemukan.');
-        const out = buildPermohonanDocx(new Uint8Array(await res.arrayBuffer()), data);
-        downloadBlob(
-          new Blob([out as BlobPart], {
-            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          }),
-          `${baseName}.docx`
-        );
+        downloadBlob(new Blob([(await buatDocx()) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${baseName}.docx`);
       } else {
-        const element = previewRef.current;
-        if (!element) throw new Error('Pratinjau belum siap.');
-        await downloadFlowAsPdf({
-          element,
-          filename: `${baseName}.pdf`,
-          orientation: 'portrait',
-          marginMm: 25.4,
-          cloneCss: 'width:100%;max-width:none;min-height:0;padding:5mm 0 0;margin:0;border:none;box-shadow:none;',
-          footerSelector: '.pdf-footer',
-          footerOffsetMm: 5,
-        });
+        if (kind === 'pdf') {
+          await downloadFlowAsPdf(opsiPdf());
+        } else {
+          // Simpan ke riwayat: PDF ditangkap (tidak diunduh) lalu dikirim bersama Word ke server.
+          const hasil: { pdf?: Blob } = {};
+          await downloadFlowAsPdf({ ...opsiPdf(), onBlob: (b) => { hasil.pdf = b; } });
+          if (!hasil.pdf) throw new Error('PDF gagal dibuat.');
+          await arsipApi.save({ formCode: form.code, title: form.title, label: data.namaAlat, year: tahunDari(data.tanggalSurat) }, hasil.pdf, await buatDocx());
+          setInfo('Tersimpan ke riwayat.');
+        }
       }
     } catch (err) {
       console.error(err);
@@ -145,6 +160,7 @@ export const PermohonanPerbaikanPage: React.FC<{ form: LaboratoriumForm; onBack:
             {busy === 'docx' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
             Unduh Word
           </button>
+          <TombolRiwayat busy={busy === 'riwayat'} disabled={busy !== null} onClick={() => run('riwayat')} info={info} />
         </div>
       </div>
 

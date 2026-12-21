@@ -110,7 +110,7 @@ export const GensetView: React.FC = () => {
                       {r.catatan?.trim() ? r.catatan : <span className="text-slate-300">-</span>}
                     </td>
                     <td className="p-4 text-center">
-                      <span className={`px-3 py-1 rounded-full font-bold text-[10px] ${r.kesimpulan === 'BAIK' ? 'bg-emerald-100 text-emerald-800' : r.kesimpulan.includes('RUSAK') ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
+                      <span className={`inline-block whitespace-nowrap px-3 py-1 rounded-full font-bold text-[10px] ${r.kesimpulan === 'BAIK' ? 'bg-emerald-100 text-emerald-800' : r.kesimpulan.includes('RUSAK') ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
                         {r.kesimpulan}
                       </span>
                     </td>

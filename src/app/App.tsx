@@ -356,7 +356,7 @@ function AppContent() {
               <PerbaikanView />
             )}
 
-            {activeMenu === 'laboratorium' && <LaboratoriumView />}
+            {activeMenu === 'laboratorium' && permissions.allowedMenus.includes('laboratorium') && <LaboratoriumView />}
             </Suspense>
           </div>
 

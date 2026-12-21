@@ -3,13 +3,16 @@ import { ArrowLeft, FileDown, FileText, Loader2 } from 'lucide-react';
 import type { LaboratoriumForm } from '../laboratoriumForms';
 import { apiClient } from '../../../shared/api';
 import { petugasService, type PetugasItem } from '../../../shared/services/petugasService';
-import { downloadFlowAsPdf } from '../../../shared/print/downloadPagesAsPdf';
+import { arsipApi, tahunDari } from '../riwayat/arsipApi';
+import { TombolRiwayat } from '../riwayat/TombolRiwayat';
+import { downloadFlowAsPdf, type FlowPdfOptions } from '../../../shared/print/downloadPagesAsPdf';
 import { RUANG_LINGKUP_OPTIONS, type LabEquipment, type LabRuangLingkup } from '../peralatan/types';
 import { Met04Preview } from './Met04Preview';
 import { buildMet04Docx } from './buildMet04Docx';
 import { CATATAN_ANGIN, RUANG_LINGKUP_DOKUMEN, buildMet04Rows, type Met04Data, type Met04Signer } from './met04Types';
 
-const TEMPLATE_URL = '/dokumen-lab/f-ika-6-4-1-met-04/template.docx';
+// Template ikut dibundel (bukan diunduh saat dipakai) supaya tetap bisa dibuat saat server terputus.
+import templateDataUrl from './template.docx?inline';
 const SIGNER_KEY = 'simon_met04_signers';
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -62,7 +65,8 @@ export const DaftarKlasifikasiPage: React.FC<{ form: LaboratoriumForm; onBack: (
     sertakanNonBaik: true,
     ...loadSigners(),
   }));
-  const [busy, setBusy] = useState<'pdf' | 'docx' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | 'docx' | 'riwayat' | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -108,34 +112,47 @@ export const DaftarKlasifikasiPage: React.FC<{ form: LaboratoriumForm; onBack: (
 
   const baseName = `F-IKA-6.4.1-MET-04 Daftar Klasifikasi Peralatan Standar ${safeName(RUANG_LINGKUP_DOKUMEN[data.ruangLingkup])} ${safeName(data.tahun)}`.trim();
 
-  const run = async (kind: 'pdf' | 'docx') => {
+  const buatDocx = async (): Promise<Uint8Array> => {
+    const template = Uint8Array.from(atob(templateDataUrl.slice(templateDataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    return buildMet04Docx(template, data, items);
+  };
+
+  const opsiPdf = (): FlowPdfOptions => {
+    const element = previewRef.current;
+    if (!element) throw new Error('Pratinjau belum siap.');
+    return {
+      element,
+      filename: `${baseName}.pdf`,
+      orientation: 'portrait',
+      marginMm: 20,
+      cloneCss: 'width:100%;max-width:none;min-height:0;padding:0;margin:0;border:none;box-shadow:none;',
+      footerSelector: '.pdf-footer',
+      repeatHeaderSelector: '.pdf-kop',
+    };
+  };
+
+  const run = async (kind: 'pdf' | 'docx' | 'riwayat') => {
     if (alatCount === 0) {
       setError('Belum ada alat untuk ruang lingkup ini. Tambahkan dulu di tab Daftar Peralatan.');
       return;
     }
     setError(null);
+    setInfo(null);
     setBusy(kind);
     try {
       if (kind === 'docx') {
-        const res = await fetch(TEMPLATE_URL);
-        if (!res.ok) throw new Error('Template Word tidak ditemukan.');
-        const out = buildMet04Docx(new Uint8Array(await res.arrayBuffer()), data, items);
-        downloadBlob(
-          new Blob([out as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
-          `${baseName}.docx`
-        );
+        downloadBlob(new Blob([(await buatDocx()) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${baseName}.docx`);
       } else {
-        const element = previewRef.current;
-        if (!element) throw new Error('Pratinjau belum siap.');
-        await downloadFlowAsPdf({
-          element,
-          filename: `${baseName}.pdf`,
-          orientation: 'portrait',
-          marginMm: 25.4,
-          cloneCss: 'width:100%;max-width:none;min-height:0;padding:5mm 0 0;margin:0;border:none;box-shadow:none;',
-          footerSelector: '.pdf-footer',
-          footerOffsetMm: 5,
-        });
+        if (kind === 'pdf') {
+          await downloadFlowAsPdf(opsiPdf());
+        } else {
+          // Simpan ke riwayat: PDF ditangkap (tidak diunduh) lalu dikirim bersama Word ke server.
+          const hasil: { pdf?: Blob } = {};
+          await downloadFlowAsPdf({ ...opsiPdf(), onBlob: (b) => { hasil.pdf = b; } });
+          if (!hasil.pdf) throw new Error('PDF gagal dibuat.');
+          await arsipApi.save({ formCode: form.code, title: form.title, label: RUANG_LINGKUP_DOKUMEN[data.ruangLingkup], year: tahunDari(data.tahun) }, hasil.pdf, await buatDocx());
+          setInfo('Tersimpan ke riwayat.');
+        }
       }
     } catch (err) {
       console.error(err);
@@ -183,6 +200,7 @@ export const DaftarKlasifikasiPage: React.FC<{ form: LaboratoriumForm; onBack: (
             {busy === 'docx' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
             Unduh Word
           </button>
+          <TombolRiwayat busy={busy === 'riwayat'} disabled={busy !== null || loading} onClick={() => run('riwayat')} info={info} />
         </div>
       </div>
 

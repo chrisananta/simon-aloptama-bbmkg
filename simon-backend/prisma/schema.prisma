@@ -285,6 +285,8 @@ model LabEquipment {
   merk              String   @default("")
   tipe              String   @default("")
   nomorSeri         String   @default("")
+  // Lokasi alat, mis. "Ruang Kalibrasi Kelembapan Udara (Andbon Dry Cabinet)"; dipakai di formulir F.6.4.4.
+  lokasi            String   @default("")
   tanggalKalibrasi  DateTime? @db.Date
   intervalKalibrasi String   @default("1 Tahun")
   status            String   @default("BAIK")
@@ -311,4 +313,24 @@ model LabEquipmentStatusLog {
 
   @@index([equipmentId])
   @@map("lab_equipment_status_log")
+}
+
+// Arsip dokumen formulir Laboratorium (F.6.4.x, MET/04): salinan PDF + Word yang disimpan petugas dan
+// dikelompokkan per tahun. Berkas disimpan apa adanya (bytea) agar riwayat tidak berubah walau data peralatan berubah.
+model LabFormArchive {
+  id        String   @id @default(uuid())
+  formCode  String
+  title     String
+  label     String   @default("")
+  year      Int
+  createdBy String   @default("System")
+  pdf       Bytes
+  docx      Bytes
+  pdfSize   Int
+  docxSize  Int
+  createdAt DateTime @default(now())
+
+  @@index([year])
+  @@index([formCode])
+  @@map("lab_form_archive")
 }

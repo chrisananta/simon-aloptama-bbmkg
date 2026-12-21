@@ -150,6 +150,15 @@ export async function downloadFlowViaServer(opts: FlowPdfOptions): Promise<void>
     }
   }
 
+  let repeatHeaderHtml: string | undefined;
+  if (opts.repeatHeaderSelector) {
+    const h = clone.querySelector<HTMLElement>(opts.repeatHeaderSelector);
+    if (h) {
+      repeatHeaderHtml = h.outerHTML;
+      h.remove();
+    }
+  }
+
   let footerHtml: string | undefined;
   if (opts.footerSelector) {
     const f = clone.querySelector<HTMLElement>(opts.footerSelector);
@@ -169,17 +178,18 @@ export async function downloadFlowViaServer(opts: FlowPdfOptions): Promise<void>
     marginMm,
     css,
     headerHtml,
+    repeatHeaderHtml,
     bodyHtml: isBody ? clone.innerHTML : clone.outerHTML,
     footerHtml,
     footerHeightMm: footerHtml ? footerHeightMm : undefined,
     footerOffsetMm: footerHtml ? opts.footerOffsetMm : undefined,
   };
 
-  await postAndSave(payload, opts.filename);
+  await postAndSave(payload, opts.filename, opts.onBlob);
 }
 
 /** Kirim ke server lalu simpan PDF-nya. fetch biasa (bukan authFetch): kegagalan mesin PDF tidak boleh memicu banner "server mati". */
-async function postAndSave(payload: unknown, filename: string): Promise<void> {
+async function postAndSave(payload: unknown, filename: string, onBlob?: (blob: Blob) => void): Promise<void> {
   let res: Response;
   try {
     res = await fetch('/api/pdf/render', {
@@ -195,7 +205,8 @@ async function postAndSave(payload: unknown, filename: string): Promise<void> {
   if (!res.ok) throw new ServerPdfError(`Server PDF membalas ${res.status}`, res.status);
   const blob = await res.blob();
   if (!/pdf/i.test(blob.type)) throw new ServerPdfError('Balasan server bukan PDF', res.status);
-  saveBlob(blob, safeFilename(filename));
+  if (onBlob) onBlob(blob);
+  else saveBlob(blob, safeFilename(filename));
 }
 
 /**

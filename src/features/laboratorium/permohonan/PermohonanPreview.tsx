@@ -17,6 +17,9 @@ const Rich: React.FC<{ text: string }> = ({ text }) => (
   </>
 );
 
+/** Ditempel juga di kop & footer karena keduanya dipindah keluar dari lembar saat dibuat PDF. */
+const FONT: React.CSSProperties = { fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '11pt', lineHeight: 1.15, color: '#000' };
+
 const DOTS = '.............................................................';
 
 const cell: React.CSSProperties = { border: '1px solid #000', padding: '1.5mm 1.8mm', verticalAlign: 'top' };
@@ -43,8 +46,8 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
       style={{
         width: '210mm',
         minHeight: '297mm',
-        // Kop diturunkan 5mm dan footer diturunkan 5mm dari margin 25,4mm.
-        padding: '30.4mm 25.4mm 20.4mm',
+        // Margin sama di keempat sisi, seragam dengan MET/04.
+        padding: '20mm',
         boxSizing: 'border-box',
         fontFamily: 'Arial, Helvetica, sans-serif',
         fontSize: '11pt',
@@ -54,7 +57,7 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
       }}
     >
       {/* Kop */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #000', marginBottom: '6mm' }}>
+      <table className="pdf-kop" style={{ ...FONT, width: 'calc(100% - 2px)', marginLeft: 'auto', marginRight: 'auto', borderCollapse: 'collapse', border: '1px solid #000', marginBottom: '6mm' }}>
         <tbody>
           <tr>
             <td style={{ width: '24mm', border: '1px solid #000', textAlign: 'center', padding: '1.5mm' }}>
@@ -84,7 +87,8 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
       {/* Tabel kejadian */}
       <table
         style={{
-          width: '100%',
+          width: 'calc(100% - 2px)',
+          margin: '0 auto',
           borderCollapse: 'collapse',
           tableLayout: 'fixed',
           fontSize: '11pt',
@@ -172,14 +176,14 @@ export const PermohonanPreview = forwardRef<HTMLDivElement, { data: PermohonanPe
       <div style={{ flex: 1, minHeight: '10mm' }} />
 
       {/* Footer: gambar garis + keterangan TTE berada di belakang teks kode dan edisi, seperti di template. Pada PDF dipindah ke bawah setiap halaman. */}
-      <div className="pdf-footer" style={{ position: 'relative', width: '100%', height: '10mm', flexShrink: 0 }}>
+      <div className="pdf-footer" style={{ ...FONT, position: 'relative', width: '100%', height: '11mm', overflow: 'hidden', flexShrink: 0 }}>
         <img
           src={`${ASSET}/footer-tte.png`}
           alt=""
-          style={{ position: 'absolute', left: '0.8mm', top: '0.5mm', width: '100%', height: 'auto' }}
+          style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 'auto' }}
         />
         <span style={{ position: 'absolute', left: 0, top: '3.9mm', fontSize: '11pt', lineHeight: 1.15 }}>F.6.4.5</span>
-        <span style={{ position: 'absolute', left: '129.5mm', top: '3.9mm', fontSize: '11pt', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
+        <span style={{ position: 'absolute', right: 0, top: '3.9mm', fontSize: '11pt', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
           Edisi/Revisi: 2/0
         </span>
       </div>

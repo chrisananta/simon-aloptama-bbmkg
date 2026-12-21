@@ -5,6 +5,9 @@ import { FormDocumentPage } from './FormDocumentPage';
 import { PermohonanPerbaikanPage } from './permohonan/PermohonanPerbaikanPage';
 import { DaftarPeralatanTab } from './peralatan/DaftarPeralatanTab';
 import { DaftarKlasifikasiPage } from './klasifikasi/DaftarKlasifikasiPage';
+import { ProgramKalibrasiPage } from './program/ProgramKalibrasiPage';
+import { PengecekanFungsiPage } from './pengecekan/PengecekanFungsiPage';
+import { RiwayatTab } from './riwayat/RiwayatTab';
 import { useAuth } from '../auth/AuthContext';
 
 interface FormCardProps {
@@ -20,7 +23,7 @@ const FormCard: React.FC<FormCardProps> = ({ form, onOpen }) => {
       onClick={() => onOpen(form)}
       disabled={!form.ready}
       title={form.ready ? form.title : `${form.title} (segera tersedia)`}
-      className="group flex flex-col items-center text-center gap-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 transition-colors enabled:hover:border-[#0052CC] enabled:hover:bg-blue-50/40 enabled:cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#0052CC]"
+      className="group flex flex-col items-center text-center gap-3 w-full h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-5 transition-colors enabled:hover:border-[#0052CC] enabled:hover:bg-blue-50/40 enabled:cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#0052CC]"
     >
       <span className="flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-[#0052CC] group-disabled:bg-slate-100 group-disabled:text-slate-400">
         <Icon size={28} strokeWidth={1.75} />
@@ -37,7 +40,7 @@ const FormCard: React.FC<FormCardProps> = ({ form, onOpen }) => {
 export const LaboratoriumView: React.FC = () => {
   // Halaman tiap formulir ditambahkan bertahap; yang belum siap tidak bisa dibuka.
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
-  const [tab, setTab] = useState<'formulir' | 'peralatan'>('formulir');
+  const [tab, setTab] = useState<'formulir' | 'peralatan' | 'riwayat'>('formulir');
   const { user } = useAuth();
   const canEditPeralatan = user?.role === 'ADMIN_INSKAL' || user?.role === 'SUPER_ADMIN';
   const handleOpen = (form: LaboratoriumForm) => setSelectedCode(form.code);
@@ -48,6 +51,12 @@ export const LaboratoriumView: React.FC = () => {
   }
   if (selectedForm?.page === 'daftar-klasifikasi') {
     return <DaftarKlasifikasiPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
+  }
+  if (selectedForm?.page === 'program-kalibrasi') {
+    return <ProgramKalibrasiPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
+  }
+  if (selectedForm?.page === 'pengecekan-fungsi') {
+    return <PengecekanFungsiPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
   }
   if (selectedForm?.document) {
     return <FormDocumentPage form={selectedForm} onBack={() => setSelectedCode(null)} />;
@@ -66,7 +75,7 @@ export const LaboratoriumView: React.FC = () => {
       </div>
 
       <div role="tablist" className="flex gap-2">
-        {([['formulir', 'Rekaman Formulir'], ['peralatan', 'Daftar Peralatan']] as const).map(([key, label]) => (
+        {([['formulir', 'Rekaman Formulir'], ['peralatan', 'Daftar Peralatan'], ['riwayat', 'Riwayat']] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -80,7 +89,9 @@ export const LaboratoriumView: React.FC = () => {
         ))}
       </div>
 
-      {tab === 'peralatan' ? (
+      {tab === 'riwayat' ? (
+        <RiwayatTab />
+      ) : tab === 'peralatan' ? (
         <DaftarPeralatanTab canEdit={canEditPeralatan} />
       ) : (
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-10">
@@ -88,17 +99,17 @@ export const LaboratoriumView: React.FC = () => {
           Rekaman Formulir Petugas Pengendali Peralatan
         </h3>
 
+        {/* Kartu selebar sama (4 per baris di layar lebar); baris yang tidak penuh otomatis di tengah. */}
         <div className="space-y-4 max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {rowF.map((f) => (
-              <FormCard key={f.code} form={f} onOpen={handleOpen} />
-            ))}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:px-[4%]">
-            {rowIka.map((f) => (
-              <FormCard key={f.code} form={f} onOpen={handleOpen} />
-            ))}
-          </div>
+          {[rowF, rowIka].map((row, i) => (
+            <div key={i} className="flex flex-wrap justify-center gap-4">
+              {row.map((f) => (
+                <div key={f.code} className="flex w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]">
+                  <FormCard form={f} onOpen={handleOpen} />
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </section>
       )}

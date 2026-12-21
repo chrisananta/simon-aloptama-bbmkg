@@ -38,6 +38,8 @@ export interface LabEquipment {
   merk: string;
   tipe: string;
   nomorSeri: string;
+  /** Lokasi alat, mis. "Ruang Kalibrasi Kelembapan Udara (Andbon Dry Cabinet)". */
+  lokasi: string;
   /** YYYY-MM-DD, kosong bila belum pernah dikalibrasi. */
   tanggalKalibrasi: string | null;
   intervalKalibrasi: string;

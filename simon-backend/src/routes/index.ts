@@ -12,6 +12,7 @@ import { prisma } from '../db/prisma.js';
 import gensetRoutes from './gensetRoutes.js';
 import perbaikanRoutes from './perbaikanRoutes.js';
 import labEquipmentRoutes from './labEquipmentRoutes.js';
+import labArchiveRoutes from './labArchiveRoutes.js';
 import pdfRoutes from './pdfRoutes.js';
 
 const apiRouter = Router();
@@ -29,6 +30,7 @@ apiRouter.use('/', petugasRoutes);
 apiRouter.use('/', gensetRoutes);
 apiRouter.use('/', perbaikanRoutes);
 apiRouter.use('/', labEquipmentRoutes);
+apiRouter.use('/', labArchiveRoutes);
 apiRouter.use('/', pdfRoutes);
 
 // Endpoint Riwayat Operasional & Historis (Wajib Login)

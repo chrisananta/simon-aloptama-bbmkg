@@ -110,6 +110,8 @@ export interface FlowPdfOptions {
   footerOffsetMm?: number;
   /** Selector kop di dalam elemen; dirender selebar kertas (full-bleed) di tepi atas HALAMAN PERTAMA saja. */
   headerSelector?: string;
+  /** Selector kop yang diulang di atas SETIAP halaman (di dalam margin). */
+  repeatHeaderSelector?: string;
   /** Selector elemen yang selalu memulai halaman baru (mis. ".page-break"). */
   pageBreakBeforeSelector?: string;
   /** true = elemen sudah terpasang dengan lebar yang benar (mis. di dalam iframe), tidak disalin. */
@@ -120,6 +122,8 @@ export interface FlowPdfOptions {
    * lalu otomatis kembali ke metode lokal bila server tidak tersedia.
    */
   useServer?: boolean;
+  /** Bila diisi, PDF diserahkan ke fungsi ini (mis. untuk disimpan ke riwayat) dan TIDAK diunduh. */
+  onBlob?: (blob: Blob) => void;
 }
 
 const BREAK_CANDIDATES = 'tr, li, p, h1, h2, h3, h4, img';
@@ -196,6 +200,20 @@ async function downloadFlowAsPdfLocal(opts: FlowPdfOptions): Promise<void> {
         h.remove();
       }
     }
+    // Kop berulang: dirender sekali, digambar di tiap halaman.
+    let kopImg: string | null = null;
+    let kopHmm = 0;
+    let kopGapMm = 0;
+    const kop = opts.repeatHeaderSelector ? root.querySelector<HTMLElement>(opts.repeatHeaderSelector) : null;
+    if (kop) {
+      kopGapMm = parseFloat(getComputedStyle(kop).marginBottom) / MM_TO_PX || 0;
+      kop.style.margin = '0';
+      kopHmm = kop.getBoundingClientRect().height / MM_TO_PX;
+      kopImg = (await html2canvas(kop, { scale, backgroundColor: '#ffffff', useCORS: true })).toDataURL('image/png');
+      kop.remove();
+    }
+    const kopSpaceMm = kopImg ? kopHmm + kopGapMm : 0;
+
     // Halaman pertama dimulai di bawah kop (jika kop lebih tinggi dari margin atas).
     const firstTopMm = headerImg ? Math.max(marginMm, headerHmm) : marginMm;
 
@@ -216,8 +234,8 @@ async function downloadFlowAsPdfLocal(opts: FlowPdfOptions): Promise<void> {
 
     const footerOffsetMm = footerImg ? opts.footerOffsetMm ?? 0 : 0;
     const footerReserveMm = footerImg ? footerHmm + 3 - footerOffsetMm : 0;
-    const capacityPx = Math.floor((contentH - footerReserveMm) * MM_TO_PX);
-    const firstCapacityPx = Math.floor((pageH - firstTopMm - marginMm - footerReserveMm) * MM_TO_PX);
+    const capacityPx = Math.floor((contentH - footerReserveMm - kopSpaceMm) * MM_TO_PX);
+    const firstCapacityPx = Math.floor((pageH - firstTopMm - marginMm - footerReserveMm - kopSpaceMm) * MM_TO_PX);
 
     // Tentukan titik potong halaman: patuhi page-break, lalu potong di batas baris/paragraf.
     const slices: Array<[number, number]> = [];
@@ -268,12 +286,14 @@ async function downloadFlowAsPdfLocal(opts: FlowPdfOptions): Promise<void> {
       ctx.fillRect(0, 0, part.width, part.height);
       ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
       if (i === 0 && headerImg) pdf.addImage(headerImg, 'PNG', 0, 0, pageW, headerHmm);
-      pdf.addImage(part.toDataURL('image/jpeg', 0.95), 'JPEG', marginMm, i === 0 ? firstTopMm : marginMm, contentW, sh / k / MM_TO_PX);
+      pdf.addImage(part.toDataURL('image/jpeg', 0.95), 'JPEG', marginMm, (i === 0 ? firstTopMm : marginMm) + kopSpaceMm, contentW, sh / k / MM_TO_PX);
+      if (kopImg) pdf.addImage(kopImg, 'PNG', marginMm, marginMm, contentW, kopHmm);
       if (footerImg) {
         pdf.addImage(footerImg, 'PNG', marginMm + (contentW - footerWmm) / 2, pageH - marginMm - footerHmm + footerOffsetMm, footerWmm, footerHmm);
       }
     });
-    pdf.save(safeFilename(opts.filename));
+    if (opts.onBlob) opts.onBlob(pdf.output('blob'));
+    else pdf.save(safeFilename(opts.filename));
   } finally {
     if (holder) document.body.removeChild(holder);
   }

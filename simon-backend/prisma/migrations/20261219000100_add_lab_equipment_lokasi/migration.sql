@@ -1,0 +1,2 @@
+-- Migrasi: kolom lokasi pada peralatan standar Laboratorium (menggantikan isian "Status Berlaku Sejak" di formulir).
+ALTER TABLE "lab_equipment" ADD COLUMN IF NOT EXISTS "lokasi" TEXT NOT NULL DEFAULT '';

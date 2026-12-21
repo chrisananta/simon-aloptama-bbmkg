@@ -174,16 +174,16 @@ export const DaftarPeralatanTab: React.FC<Props> = ({ canEdit }) => {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                <th className="py-2 pr-3">Klasifikasi</th>
-                <th className="py-2 pr-3">Nama Alat</th>
-                <th className="py-2 pr-3">Merek</th>
-                <th className="py-2 pr-3">Tipe</th>
-                <th className="py-2 pr-3">No. Seri</th>
-                <th className="py-2 pr-3">Ruang Lingkup</th>
-                <th className="py-2 pr-3">Terakhir Kalibrasi</th>
-                <th className="py-2 pr-3">Status</th>
-                {canEdit && <th className="py-2 text-right">Aksi</th>}
+              <tr className="text-center text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                <th className="py-2 px-2">Klasifikasi</th>
+                <th className="py-2 px-2">Nama Alat</th>
+                <th className="py-2 px-2">Merek</th>
+                <th className="py-2 px-2">Tipe</th>
+                <th className="py-2 px-2">No. Seri</th>
+                <th className="py-2 px-2">Ruang Lingkup</th>
+                <th className="py-2 px-2">Terakhir Kalibrasi</th>
+                <th className="py-2 px-2">Status</th>
+                {canEdit && <th className="py-2 px-2">Aksi</th>}
               </tr>
             </thead>
             <tbody>
@@ -200,18 +200,18 @@ export const DaftarPeralatanTab: React.FC<Props> = ({ canEdit }) => {
               {filtered.map((i) => {
                 const st = STATUS_OPTIONS.find((o) => o.value === i.status)!;
                 return (
-                  <tr key={i.id} className="border-b border-slate-100 align-top hover:bg-slate-50/60">
-                    <td className="py-2.5 pr-3">
+                  <tr key={i.id} className="border-b border-slate-100 align-middle hover:bg-slate-50/60">
+                    <td className="py-2.5 px-2 text-center">
                       <span className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${KLASIFIKASI_BADGE[i.klasifikasi]}`}>
                         {labelOf(KLASIFIKASI_OPTIONS, i.klasifikasi)}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 font-semibold text-slate-900">{i.namaAlat}</td>
-                    <td className="py-2.5 pr-3 text-slate-700">{i.merk || '-'}</td>
-                    <td className="py-2.5 pr-3 text-slate-700 whitespace-pre-line">{i.tipe || '-'}</td>
-                    <td className="py-2.5 pr-3 text-slate-700 whitespace-pre-line">{i.nomorSeri || '-'}</td>
-                    <td className="py-2.5 pr-3">
-                      <div className="flex flex-wrap gap-1">
+                    <td className="py-2.5 px-2 text-left font-semibold text-slate-900">{i.namaAlat}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-700">{i.merk || '-'}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-700 whitespace-pre-line">{i.tipe || '-'}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-700 whitespace-pre-line">{i.nomorSeri || '-'}</td>
+                    <td className="py-2.5 px-2 text-center">
+                      <div className="flex flex-wrap justify-center gap-1">
                         {i.ruangLingkup.map((r) => (
                           <span key={r} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
                             {labelOf(RUANG_LINGKUP_OPTIONS, r)}
@@ -219,11 +219,10 @@ export const DaftarPeralatanTab: React.FC<Props> = ({ canEdit }) => {
                         ))}
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3 text-slate-700 whitespace-nowrap">
+                    <td className="py-2.5 px-2 text-center text-slate-700 whitespace-nowrap">
                       {formatTanggalPanjang(i.tanggalKalibrasi)}
-                      <div className="text-[10px] text-slate-400">{i.intervalKalibrasi}</div>
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2.5 px-2 text-center">
                       {canEdit ? (
                         <select
                           value={i.status}
@@ -240,11 +239,11 @@ export const DaftarPeralatanTab: React.FC<Props> = ({ canEdit }) => {
                         <div className="text-[10px] text-slate-400 mt-1">sejak {formatTanggalPanjang(i.statusSejak)}</div>
                       )}
                       {i.status !== 'BAIK' && i.catatan && (
-                        <div className="text-[10px] text-slate-500 mt-0.5 max-w-[14rem]">{i.catatan}</div>
+                        <div className="text-[10px] text-slate-500 mt-0.5 mx-auto max-w-[14rem]">{i.catatan}</div>
                       )}
                     </td>
                     {canEdit && (
-                      <td className="py-2.5 text-right whitespace-nowrap">
+                      <td className="py-2.5 px-2 text-center whitespace-nowrap">
                         <button type="button" onClick={() => setFormTarget(i)} className="p-1.5 rounded-lg text-slate-500 hover:text-[#0052CC] hover:bg-blue-50" aria-label={`Ubah ${i.namaAlat}`}>
                           <Pencil size={14} />
                         </button>

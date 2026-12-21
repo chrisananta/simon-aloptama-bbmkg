@@ -16,6 +16,7 @@ const equipmentSchema = z.object({
   merk: z.string().trim().default(''),
   tipe: z.string().trim().default(''),
   nomorSeri: z.string().trim().default(''),
+  lokasi: z.string().trim().max(200).default(''),
   tanggalKalibrasi: dateStr.optional().nullable(),
   intervalKalibrasi: z.string().trim().min(1).default('1 Tahun'),
   status: z.enum(STATUS).default('BAIK'),

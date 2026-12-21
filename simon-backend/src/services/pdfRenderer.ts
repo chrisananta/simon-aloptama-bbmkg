@@ -24,6 +24,8 @@ export interface PdfRenderInput {
   css: string;
   /** Kop full-bleed: dirender selebar kertas di tepi atas halaman pertama. */
   headerHtml?: string;
+  /** Kop yang diulang di atas setiap halaman (di dalam margin). */
+  repeatHeaderHtml?: string;
   bodyHtml: string;
   /** Footer (mis. TTE) yang diulang di bawah SETIAP halaman. */
   footerHtml?: string;
@@ -234,7 +236,7 @@ html, body { margin: 0 !important; padding: 0 !important; background: #fff !impo
 h1, h2, h3, h4 { break-after: avoid; }
 thead { display: table-header-group; }
 ${
-  hasHeader || hasFooter
+  hasHeader || hasFooter || input.repeatHeaderHtml
     ? `table.pdf-shell { width: 100%; border-collapse: collapse; border: 0; }
 table.pdf-shell > thead > tr > td, table.pdf-shell > tbody > tr > td, table.pdf-shell > tfoot > tr > td { padding: 0; border: 0; vertical-align: top; }
 .pdf-footer-space { height: ${footerSpace}mm; }`
@@ -251,10 +253,11 @@ export function buildPdfDocument(input: PdfRenderInput): string {
   const content = `<div class="pdf-content">${input.bodyHtml}</div>`;
 
   // Tabel pembungkus: <thead> = spacer atas (bila ada kop), <tfoot> = ruang cadangan untuk footer berulang.
-  const thead = hasHeader ? '<thead><tr><td><div class="pdf-top-space"></div></td></tr></thead>' : '';
+  const headContent = (hasHeader ? '<div class="pdf-top-space"></div>' : '') + (input.repeatHeaderHtml ?? '');
+  const thead = headContent ? `<thead><tr><td>${headContent}</td></tr></thead>` : '';
   const tfoot = hasFooter ? '<tfoot><tr><td><div class="pdf-footer-space"></div></td></tr></tfoot>' : '';
   const shell =
-    hasHeader || hasFooter
+    headContent || hasFooter
       ? `<table class="pdf-shell">${thead}<tbody><tr><td>${content}</td></tr></tbody>${tfoot}</table>`
       : content;
   const footer = hasFooter ? `<div class="pdf-footer">${input.footerHtml}</div>` : '';

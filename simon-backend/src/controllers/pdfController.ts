@@ -30,6 +30,7 @@ const flowSchema = z.object({
   marginMm: z.number().min(0).max(40),
   css: z.string().max(8 * MB),
   headerHtml: z.string().max(8 * MB).optional(),
+  repeatHeaderHtml: z.string().max(8 * MB).optional(),
   bodyHtml: z.string().min(1).max(35 * MB),
   footerHtml: z.string().max(8 * MB).optional(),
   footerHeightMm: z.number().min(0).max(80).optional(),
